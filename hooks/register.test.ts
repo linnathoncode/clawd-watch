@@ -1,5 +1,8 @@
 import { expect, test } from 'claude-code/testing'
-import { isFinalAnswer, keepAnswer, among, between, describeTask, describeWaiting, drawing, eased, exitFrame, field, finishedTasks, inPhase, isAmbient, markFor, nextFrame, names, pickAnimation, queuedText, shownTask, slots, stepPick, taskAnimation } from './register'
+import { isFinalAnswer, keepAnswer } from './answers'
+import { isAmbient, markFor, nextFrame, pickAnimation, taskAnimation } from './choreography'
+import { between, drawing, eased, exitFrame, inPhase, slots } from './drawing'
+import { among, describeTask, describeWaiting, field, finishedTasks, names, queuedText, shownTask, stepPick } from './tasks'
 import { EXITS, SPRITES } from './sprites'
 import { MINIS } from './minis'
 
