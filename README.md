@@ -97,7 +97,7 @@ claude plugin validate .
 claude plugin test .
 ```
 
-The hooks module is `hooks/register.tsx`. The animations are drawn in `sheet/clawd-animations.html`
+The hooks module is `hooks/register.tsx`. It keeps the atoms, engine hooks and UI; the rules live beside it in `hooks/choreography.ts` (which animation plays, and when), `hooks/drawing.ts` (frame to SVG, and exits), `hooks/tasks.ts` (task labels and end notices) and `hooks/answers.ts` (final answers). The animations are drawn in `sheet/clawd-animations.html`
 (open it in a browser to see them all); `hooks/sprites.ts` is built from it:
 
 ```bash
