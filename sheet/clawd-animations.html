@@ -224,9 +224,9 @@
     <div class="tbl"><table>
       <thead><tr><th>Situation when the band shows</th><th>What happens</th></tr></thead>
       <tbody>
-        <tr><td>No stretch under way</td><td>A new one starts: <b>wave</b> straight away, or <b>hop</b> if a task ended during the turn before. Timers start at 0.</td></tr>
+        <tr><td>No stretch under way</td><td>A new one starts with the <b>wave</b> (three waves, 9 s) straight away. Timers start at 0, and each state picks its animation afresh.</td></tr>
         <tr><td>A stretch is under way, no task ended</td><td>It carries on: no new opener, timers keep running (a task notice that wakes Claude does not restart the wait).</td></tr>
-        <tr><td>A stretch is under way, a task ended</td><td>It restarts with a <b>hop</b>, reached through the current animation's exit, and the timers go back to 0.</td></tr>
+        <tr><td>A stretch is under way, a task ended</td><td>It restarts just past the opener, with fresh picks: Clawd goes from what was showing (even boredom or sleep) to what is left, through the usual exit, without waving again.</td></tr>
         <tr><td>The person types a prompt</td><td>The stretch is cleared, so the next quiet moment opens fresh with a wave.</td></tr>
         <tr><td>No tasks left, or <code>/clawd-reset</code></td><td>The stretch is cleared.</td></tr>
       </tbody>
@@ -236,12 +236,11 @@
     <div class="tbl"><table>
       <thead><tr><th>Time</th><th>Animation</th><th>Notes</th></tr></thead>
       <tbody>
-        <tr><td>0 – 2.5 s</td><td>Wave, or hop</td><td>The opener (see table 2).</td></tr>
-        <tr><td>2.5 s</td><td>The task's animation</td><td>Chosen from the task the band shows (table 4).</td></tr>
-        <tr><td>30 – 34 s, 60 – 64 s</td><td>Stretch</td><td>Break, for writing only. The laptop stays, so there is no exit in or out.</td></tr>
-        <tr><td>30 – 38 s, 60 – 68 s</td><td>Idle (head scratch)</td><td>Break, for listening, thinking and searching. Servers-only waits are idle already and take no break.</td></tr>
+        <tr><td>0 – 9 s</td><td>Wave</td><td>The opener: three waves (see table 2).</td></tr>
+        <tr><td>9 s</td><td>The task's animation</td><td>Chosen from the task the band shows (table 4). Where a state has several, one is picked at random for the wait and kept until the state ends.</td></tr>
+        <tr><td>30 – 34 s, 60 – 64 s</td><td>Stretch</td><td>Break, for writing only. The laptop stays, so there is no exit in or out. The other tasks take no break.</td></tr>
         <tr><td>90 s</td><td>Doom scrolling</td><td>For any task.</td></tr>
-        <tr><td>3 min</td><td>Sleeping</td><td>Until the wait ends or restarts.</td></tr>
+        <tr><td>3 min</td><td>Sleeping, nightcap or nodding off</td><td>One of the three, until the wait ends or restarts.</td></tr>
       </tbody>
     </table></div>
 
@@ -250,11 +249,11 @@
       <thead><tr><th>Task the band shows</th><th>Animation</th></tr></thead>
       <tbody>
         <tr><td>Any task whose description or command reads like a search (<code>rg</code>, <code>grep</code>, <code>find</code>, "search", "look for", "explore", "scan")</td><td>Searching</td></tr>
-        <tr><td>Background agent whose description reads like writing ("write", "implement", "fix", "refactor", "add", "update", "draft"…)</td><td>Writing</td></tr>
+        <tr><td>Background agent whose description reads like writing ("write", "implement", "fix", "refactor", "add", "update", "draft"…)</td><td>Writing or chalkboard</td></tr>
         <tr><td>Any other background agent</td><td>Thinking</td></tr>
         <tr><td>Command that tests, builds, installs, lints or deploys</td><td>Thinking</td></tr>
-        <tr><td>Any other command, or a Monitor</td><td>Listening</td></tr>
-        <tr><td>Only servers or watchers left (<code>npm run dev</code>, <code>vite</code>, <code>docker compose up</code>, <code>tail -f</code>…, or any command past 10 minutes)</td><td>Idle, text says "Running in background"</td></tr>
+        <tr><td>Any other command, or a Monitor</td><td>Listening, bubble gum or yawning</td></tr>
+        <tr><td>Only servers or watchers left (<code>npm run dev</code>, <code>vite</code>, <code>docker compose up</code>, <code>tail -f</code>…, or any command past 10 minutes)</td><td>Idle or pocket watch, text says "Running in background"</td></tr>
       </tbody>
     </table>
     <p class="note">The task shown is the newest one Claude waits on, or the one picked with ‹ ›. It changes, and so can the animation at the next tick, when a task starts or ends (which also drops the ‹ › pick), when the person steps with ‹ ›, or when a command passes 10 minutes and turns into a background one.</p></div>
@@ -270,15 +269,14 @@
         <tr><td>A new stretch with no stretch before it</td><td>The opener appears at once, with no exit.</td></tr>
       </tbody>
     </table>
-    <p class="note">Exit lengths: idle, wave and hop 450 ms; listening, thinking, writing, stretch, searching and scrolling 500 ms; sleeping 700 ms (Clawd wakes up first). On the desktop app the old frame stays underneath the new one for 200 ms so the switch never flashes blank.</p></div>
+    <p class="note">Exit lengths: idle, wave, yawning and nodding off 450 ms; animations with a prop to put away 500 ms; sleeping and nightcap 700 ms (Clawd wakes up first). On the desktop app the old frame stays underneath the new one for 200 ms so the switch never flashes blank.</p></div>
 
     <h3>6. The slim line's mark</h3>
     <div class="tbl"><table>
       <thead><tr><th>Time</th><th>Mark</th></tr></thead>
       <tbody>
-        <tr><td>0 – 90 s</td><td>The task's own: equaliser (listening), three dots (thinking), lines being written (writing), sweeping ring (searching), slow pulse (servers only)</td></tr>
-        <tr><td>90 s</td><td>A phone scrolling</td></tr>
-        <tr><td>3 min</td><td>Drifting z's</td></tr>
+        <tr><td>0 – 3 min</td><td>Orbit: three clay dots circling, for any task and the long wait</td></tr>
+        <tr><td>Servers only, or 3 min</td><td>Slow orbit: the same dots, dimmer and slower</td></tr>
       </tbody>
     </table>
     <p class="note">The opener, breaks and exits never show in the slim line: the mark stays on the phase they interrupt. It also changes when the task shown changes. In the terminal, the band is one line of text instead (<code>[o_o] Waiting on …</code>) and shows no animation at all.</p></div>
@@ -290,7 +288,7 @@
 
 <script>
 (() => {
-  const CLAY = '#D97757', LIGHT = '#EE9C80', DARK = '#B45A3C', INK = '#1F1E1D';
+  const CLAY = '#D97757', LIGHT = '#EE9C80', SHADE = '#C06243', DARK = '#B45A3C', INK = '#1F1E1D';
   const PAPER = '#F6F2EC', BLUE = '#8CCFF0', RED = '#E5484D', DUST = '#BDB6AE';
   const d = s => `calc(${s}s / var(--speed, 1))`;
   const r = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`;
@@ -298,15 +296,96 @@
   // Clawd: 14 x 8 body at (9, 10) in a 32 x 22 frame, feet on y = 18.
   // Nested groups let several motions stack: mover (across), flip (facing),
   // jumper (up), squash (stretch), tilt (lean or spin), each limb and eye on its own.
-  // Legs sit inside tilt so they lean with the body, and shrink from the hip so a step lifts the foot.
+  // Legs sit inside tilt so they lean with the body. Each leg is drawn whole as one closed polygon
+  // per pose, with a half-pixel subtle 3D bevel down its left edge — the same shading on every leg.
+  // Crab scuttle poses (.lw0..lw8) tuck 0.5px up behind the body's belly so no hip seam can open at
+  // any size or tilt, and keep at least a 1px gap between adjacent legs on every frame so they never
+  // merge at small sizes. Standing (.ls) stays 2px tall at y = 16..18 for all other animations.
+  // Each pose lists the x offset of each 0.5px row from y = 16 (adjacent rows step by at most 0.5px):
+  // 3-4 rows lifted off the ground, 4 rows braced (body at 0 -> feet on y = 18), 5 rows planted on
+  // low drive (body at -0.5px -> feet on y = 18), 6 rows planted on scurry pop (body at -1px -> y = 18).
+  const POSES = {
+    stand: [0, 0, 0, 0],
+    // Right-going sideways crab scuttle: leading right legs (l3, l4) reach and pull,
+    // trailing left legs (l1, l2) plant and push, alternating {l1, l3} vs {l2, l4}.
+    r1Drive: [0, -0.5, -0.5, -0.5, -0.5],
+    r1Push:  [0, -0.5, -1, -1.5, -2, -2],
+    r1Lift:  [0, -0.5, -1],
+    r1Tuck:  [0, -0.5, -0.5],
+    r2Lift:  [0, 0, -0.5],
+    r2Tuck:  [0, 0, 0.5],
+    r2Drive: [0, 0, 0, 0, 0],
+    r2Push:  [0, 0, -0.5, -0.5, -1, -1],
+    r3Grab:  [0, 0, 0.5, 1, 1],
+    r3Pull:  [0, 0, 0, 0, -0.5, -0.5],
+    r3Lift:  [0, 0, 0.5],
+    r3Reach: [0, 0, 0.5, 1],
+    r4Lift:  [0, 0.5, 1],
+    r4Reach: [0, 0.5, 1, 1.5],
+    r4Grab:  [0, 0.5, 1, 1.5, 2],
+    r4Pull:  [0, 0.5, 1, 1, 0.5, 0.5],
+    // Wide 4-foot crab brace for anticipation coils and brake settles (body at 0 -> y = 18).
+    braceOutL: [0, -0.5, -1, -1],
+    braceInL:  [0, 0, -0.5, -0.5],
+    braceInR:  [0, 0, 0.5, 0.5],
+    braceOutR: [0, 0.5, 1, 1],
+  };
+  // 9 walking poses per leg: lw0..lw3 scuttle right, lw4..lw7 scuttle left, lw8 wide brace.
+  // Left-going poses mirror the right-going ones geometrically, while legPose() keeps the same
+  // left-edge 0.5px bevel on every leg so lighting never flips when Clawd reverses direction.
+  const R_CYCLE = {
+    l1: ['r1Drive', 'r1Push', 'r1Lift', 'r1Tuck'],
+    l2: ['r2Lift', 'r2Tuck', 'r2Drive', 'r2Push'],
+    l3: ['r3Grab', 'r3Pull', 'r3Lift', 'r3Reach'],
+    l4: ['r4Lift', 'r4Reach', 'r4Grab', 'r4Pull'],
+  };
+  const BRACE = { l1: 'braceOutL', l2: 'braceInL', l3: 'braceInR', l4: 'braceOutR' };
+  const MIRROR = { l1: 'l4', l2: 'l3', l3: 'l2', l4: 'l1' };
+  const neg = a => a.map(v => -v);
+  const SCUTTLE = Object.fromEntries(Object.keys(R_CYCLE).map(cls => [
+    cls,
+    [
+      ...R_CYCLE[cls].map(k => POSES[k]),
+      ...R_CYCLE[MIRROR[cls]].map(k => neg(POSES[k])),
+      POSES[BRACE[cls]],
+    ],
+  ]));
+  const LEGROLES = [['l1', 12], ['l2', 14], ['l3', 17], ['l4', 19]];
+  // One closed outline from a pose's rows: equal-offset rows merge, and consecutive rows that
+  // still overlap join in one polygon; only corner-touching bevel squares split into subpaths.
+  // Walking poses pass y0 = 15.5 so the hip overlaps 0.5px under the opaque belly strip.
+  const legPath = (x, rows, w, y0 = 16) => {
+    const spans = [];
+    for (let k = 0; k < rows.length; k++) {
+      const dx = rows[k], top = k === 0 ? y0 : 16 + k * 0.5, bot = 16 + (k + 1) * 0.5;
+      const prev = spans[spans.length - 1];
+      if (prev && prev[0] === dx) prev[2] = bot;
+      else spans.push([dx, top, bot]);
+    }
+    const out = [];
+    for (let i = 0; i < spans.length;) {
+      let j = i + 1;
+      while (j < spans.length && Math.abs(spans[j][0] - spans[j - 1][0]) < w) j++;
+      const grp = spans.slice(i, j);
+      let p = `M${x + grp[0][0]} ${grp[0][1]}`;
+      for (const [dx, , bot] of grp) p += `H${x + dx + w}V${bot}`;
+      for (let k = grp.length - 1; k >= 0; k--) p += `H${x + grp[k][0]}V${grp[k][1]}`;
+      out.push(p + 'Z');
+      i = j;
+    }
+    return out.join('');
+  };
+  // Full clay leg underneath, subtle 3D bevel on top, so shading can never open a seam either.
+  const legPose = (x, rows, y0 = 16) => `<path d="${legPath(x, rows, 1, y0)}" fill="${CLAY}"/><path d="${legPath(x, rows, 0.5, y0)}" fill="${SHADE}"/>`;
   const EYES = [13, 18];
-  const sprite = ({ fx = '', front = '', over = '' } = {}) => `
+  const sprite = ({ fx = '', front = '', over = '', walk = false } = {}) => `
     <g class="mover"><g class="flip">
       <g class="shadowg">${r(11, 18, 10, 1, '#000', ' opacity=".22"')}</g>
       ${fx}
       <g class="jumper">
         <g class="squash"><g class="tilt">
-          <g class="legs">${[12, 14, 17, 19].map((x, i) => `<g class="leg l${i + 1}">${r(x, 16, 1, 2, DARK)}</g>`).join('')}</g>
+          <g class="legs">${LEGROLES.map(([cls, x]) => `<g class="leg ${cls}"><g class="ls">${legPose(x, POSES.stand)}</g>${
+            walk ? SCUTTLE[cls].map((rows, f) => `<g class="lw lw${f}">${legPose(x, rows, 15.5)}</g>`).join('') : ''}</g>`).join('')}</g>
           ${r(11, 10, 10, 6, CLAY)}${r(11, 10, 10, 1, LIGHT)}${r(12, 11, 1, 1, LIGHT)}${r(11, 15, 10, 1, DARK)}
           <g class="armL">${r(9, 13, 2, 2, CLAY)}${r(9, 14, 2, 1, DARK)}</g>
           <g class="armR">${r(21, 13, 2, 2, CLAY)}${r(21, 14, 2, 1, DARK)}</g>
@@ -325,7 +404,7 @@
 
   const base = `$ *{transform-box:fill-box}
     $ .squash,$ .tilt,$ .jumper{transform-origin:50% 100%}
-    $ .leg{transform-origin:50% 0%}
+    $ .leg{transform-origin:50% 0%} $ .leg .lw{display:none}
     $ .blink,$ .look,$ .flip,$ .shadowg,$ .fxc{transform-origin:50% 50%}
     $ .armL{transform-origin:100% 50%} $ .armR{transform-origin:0% 50%}
     $ .eyes-h,$ .eyes-c,$ .eyes-w,$ .eyes-s{opacity:0}`;
@@ -346,6 +425,148 @@
   const GLOW = r(11, 10, 10, 4, BLUE, ' class="glow" opacity="0"');
   const glow = id => `$ .glow{animation:${id}-gw ${d(1.1)} steps(2) infinite}
     @keyframes ${id}-gw{0%{opacity:.12}50%{opacity:.24}100%{opacity:.16}}`;
+
+  // Limb cycles with in-between poses, so a foot or a hand never just flips between two frames.
+  // TAP: a foot tap. The weight shifts, the foot lifts, hangs, slaps down and settles.
+  const TAP = '0%,100%{transform:scaleY(1)}15%{transform:scaleY(.75)}32%,50%{transform:scaleY(.5)}64%{transform:scaleY(1.12)}78%{transform:scaleY(.92)}90%{transform:scaleY(1)}';
+  // PRESS: a hand pressing down on something (a key): wind up, strike, hold, release.
+  const PRESS = (dx, dy) => `0%,100%{transform:translate(0,0)}25%{transform:translate(${dx / 2}px,${-dy / 2}px)}50%{transform:translate(${dx}px,${dy}px)}65%{transform:translate(${dx}px,${dy * 1.2}px)}82%{transform:translate(${dx / 2}px,${dy * 0.3}px)}`;
+
+  // Scuttle timeline helpers: every beat is authored in milliseconds on a single master duration
+  // so legs, body bob, travel, squash, tilt, claws, eyes, shadow and dust all hit together and scale
+  // cleanly with --speed. Segments: { brace: ms }, { stand: ms }, or { dir: 'R'|'L', cycles, holds }.
+  const fmtPct = n => `${+n.toFixed(3)}%`;
+  const msKf = (dur, frames) => frames.map(([t, body]) =>
+    `${(Array.isArray(t) ? t : [t]).map(ms => fmtPct(ms / dur * 100)).join(',')}{${body}}`
+  ).join('');
+  const buildScuttle = seq => {
+    const spans = [];
+    let t = 0;
+    for (const seg of seq) {
+      if (seg.stand) { spans.push([t, t + seg.stand, -1]); t += seg.stand; }
+      else if (seg.brace) { spans.push([t, t + seg.brace, 8]); t += seg.brace; }
+      else {
+        const baseIdx = seg.dir === 'L' ? 4 : 0;
+        for (let c = 0; c < seg.cycles; c++) {
+          for (let f = 0; f < 4; f++) {
+            const h = seg.holds[f];
+            spans.push([t, t + h, baseIdx + f]);
+            t += h;
+          }
+        }
+      }
+    }
+    return { dur: t, spans };
+  };
+  const scuttleCss = (id, { dur, spans }) => {
+    const pct = ms => fmtPct(ms / dur * 100);
+    const byPose = new Map();
+    for (const [t0, t1, p] of spans) {
+      if (!byPose.has(p)) byPose.set(p, []);
+      const list = byPose.get(p);
+      const prev = list[list.length - 1];
+      if (prev && prev[1] === t0) prev[1] = t1; else list.push([t0, t1]);
+    }
+    const kf = (name, ranges) => {
+      const hi = new Set(), lo = new Set();
+      const atZero = ranges.some(([a]) => a === 0);
+      (atZero ? hi : lo).add('0%');
+      (atZero ? hi : lo).add('100%');
+      for (const [a, b] of ranges) {
+        hi.add(pct(a));
+        if (b < dur) lo.add(pct(b));
+      }
+      const loList = [...lo].filter(k => !hi.has(k));
+      return `@keyframes ${name}{${[...hi].join(',')}{opacity:1}${loList.length ? `${loList.join(',')}{opacity:0}` : ''}}`;
+    };
+    const rules = [`$ .leg .lw{display:inline;opacity:0}`];
+    if (!byPose.has(-1)) rules.push(`$ .leg .ls{opacity:0}`);
+    for (const [p, ranges] of byPose) {
+      const cls = p === -1 ? 'ls' : `lw${p}`;
+      rules.push(`$ .leg .${cls}{animation:${id}-${cls} ${d(dur / 1000)} steps(1) infinite} ${kf(`${id}-${cls}`, ranges)}`);
+    }
+    return rules.join('\n');
+  };
+  // Step keyframes derived directly from a scuttle track so bob, shadow and tucked arms lock to every leg swap.
+  const scuttleStep = ({ dur, spans }, valFor) => {
+    const pct = ms => fmtPct(ms / dur * 100);
+    const groups = new Map();
+    const add = (p, v) => {
+      if (!groups.has(v)) groups.set(v, []);
+      groups.get(v).push(p);
+    };
+    const firstV = valFor(spans[0][2]);
+    let prevV = null;
+    for (const [t0, , p] of spans) {
+      const v = valFor(p);
+      if (v !== prevV) { add(pct(t0), v); prevV = v; }
+    }
+    add('100%', firstV);
+    return [...groups].map(([v, ps]) => `${ps.join(',')}{${v}}`).join('');
+  };
+  const scuttleBob = track => scuttleStep(track, p => {
+    const y = p < 0 || p === 8 ? 0 : (p % 2 === 0 ? -0.5 : -1);
+    return `transform:translateY(${y ? `${y}px` : 0})`;
+  });
+  const scuttleShadow = track => scuttleStep(track, p => {
+    const s = p === 8 ? 1.08 : p < 0 ? 1 : (p % 2 === 0 ? 1.04 : 0.92);
+    return `transform:scaleX(${s})`;
+  });
+  // Directional dust bursts that fire only on takeoff, drive and brake beats.
+  const dustKf = (dur, bursts, dx) => {
+    const pts = [[0, 'opacity:0;transform:translate(0,0) scale(.5)']];
+    for (const [t0, len] of bursts) {
+      if (t0 > 5) pts.push([t0 - 5, 'opacity:0;transform:translate(0,0) scale(.5)']);
+      pts.push([t0, 'opacity:.9;transform:translate(0,0) scale(.6);animation-timing-function:ease-out']);
+      pts.push([t0 + len, `opacity:0;transform:translate(${dx}px,-1px) scale(1.35)`]);
+    }
+    pts.push([dur, 'opacity:0;transform:translate(0,0) scale(.5)']);
+    return msKf(dur, pts);
+  };
+
+  // Master crab-scuttle tracks (holds in ms):
+  // Working (4800ms): two brisk right bursts (85/65ms holds) with a center check, then one faster 5-cycle dash left (80/60ms).
+  const WORK_TRACK = buildScuttle([
+    { brace: 140 },
+    { dir: 'R', cycles: 2, holds: [85, 65, 85, 65] },
+    { brace: 120 },
+    { stand: 160 },
+    { brace: 80 },
+    { dir: 'R', cycles: 2, holds: [85, 65, 85, 65] },
+    { brace: 130 },
+    { stand: 580 },
+    { brace: 140 },
+    { dir: 'L', cycles: 5, holds: [80, 60, 80, 60] },
+    { brace: 140 },
+    { stand: 710 },
+  ]);
+  // Strolling (8400ms): calm unhurried amble (145/115ms) decelerating into stops (165/125ms), with a mid-pace hesitation and a long pondering pause.
+  const STROLL_TRACK = buildScuttle([
+    { brace: 180 },
+    { dir: 'R', cycles: 3, holds: [145, 115, 145, 115] },
+    { brace: 140 },
+    { stand: 280 },
+    { brace: 100 },
+    { dir: 'R', cycles: 2, holds: [165, 125, 165, 125] },
+    { brace: 160 },
+    { stand: 1100 },
+    { brace: 180 },
+    { dir: 'L', cycles: 4, holds: [145, 115, 145, 115] },
+    { dir: 'L', cycles: 1, holds: [165, 125, 165, 125] },
+    { brace: 160 },
+    { stand: 720 },
+  ]);
+  // Searching (5000ms): curious 3-cycle scuttle right (90/70ms), stop and inspect through the glass, then a snappier 3-cycle scuttle back (85/65ms).
+  const SEARCH_TRACK = buildScuttle([
+    { brace: 140 },
+    { dir: 'R', cycles: 3, holds: [90, 70, 90, 70] },
+    { brace: 140 },
+    { stand: 1980 },
+    { brace: 120 },
+    { dir: 'L', cycles: 3, holds: [85, 65, 85, 65] },
+    { brace: 140 },
+    { stand: 620 },
+  ]);
 
   const ANIMS = [
     {
@@ -368,7 +589,7 @@
         @keyframes ${id}-en{0%,57.9%{opacity:1}58%,75.9%{opacity:0}76%,100%{opacity:1}}
         @keyframes ${id}-ec{0%,57.9%{opacity:0}58%,75.9%{opacity:1}76%,100%{opacity:0}}
         @keyframes ${id}-it{0%,57.9%{opacity:0}58%,59.9%,62%,63.9%,66%,67.9%,70%,71.9%{opacity:1}60%,61.9%,64%,65.9%,68%,69.9%,72%,100%{opacity:0}}
-        @keyframes ${id}-tp{0%,84%,100%{transform:translateY(0)}87%,93%{transform:translateY(-1px)}90%,96%{transform:translateY(0)}}`,
+        @keyframes ${id}-tp{0%,82%,96%,100%{transform:scaleY(1)}84%,90%{transform:scaleY(.6)}86%,92%{transform:scaleY(1.12)}88%,94%{transform:scaleY(.95)}}`,
     },
     {
       id: 'listening', name: 'Listening', tag: 'In clawd-watch', when: 'Claude has gone quiet while background work runs. Headphones on, bopping along to music until it finishes.',
@@ -383,8 +604,8 @@
         $ .squash{animation:${id}-sq ${d(0.5)} ease-in-out infinite}
         $ .look{animation:${id}-lk ${d(1)} ease-in-out infinite}
         $ .armL{animation:${id}-ear ${d(4)} ease-in-out infinite}
-        $ .armR{animation:${id}-tap ${d(0.5)} steps(1) infinite}
-        $ .l4{animation:${id}-ft ${d(0.5)} steps(1) infinite}
+        $ .armR{animation:${id}-tap ${d(0.5)} ease-in-out infinite}
+        $ .l4{animation:${id}-ft ${d(0.5)} ease-in-out infinite}
         $ .shadowg{animation:${id}-sh ${d(0.5)} ease-in-out infinite}
         $ .eyes-c{animation:${id}-ec ${d(4)} steps(1) infinite} $ .eyes-h{animation:${id}-eh ${d(4)} steps(1) infinite}
         $ .mn{opacity:0;animation:${id}-mn ${d(2.4)} ease-out infinite} $ .m1{animation-delay:${d(0.8)}} $ .m2{animation-delay:${d(1.6)}}
@@ -393,8 +614,8 @@
         @keyframes ${id}-sq{0%,100%{transform:scale(1,1)}20%{transform:scale(1.04,.94)}60%{transform:scale(.98,1.04)}}
         @keyframes ${id}-lk{0%,100%{transform:translateY(0)}50%{transform:translateY(1px)}}
         @keyframes ${id}-ear{0%,55%,85%,100%{transform:translate(0,0)}62%,78%{transform:translate(1px,-3px)}}
-        @keyframes ${id}-tap{0%{transform:translateY(0)}50%{transform:translateY(-1px)}}
-        @keyframes ${id}-ft{0%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-tap{0%,100%{transform:translateY(0)}30%{transform:translateY(-1px)}45%{transform:translateY(-1.2px)}70%{transform:translateY(.3px)}85%{transform:translateY(0)}}
+        @keyframes ${id}-ft{${TAP}}
         @keyframes ${id}-sh{0%,30%,100%{transform:scaleX(1)}60%{transform:scaleX(.9)}}
         @keyframes ${id}-ec{0%,59.9%,80%,100%{opacity:1}60%,79.9%{opacity:0}}
         @keyframes ${id}-eh{0%,59.9%,80%,100%{opacity:0}60%,79.9%{opacity:1}}
@@ -425,22 +646,84 @@
     },
     {
       id: 'walking', name: 'Working', when: 'A tool is running: editing a file, running a command.',
-      sprite: { fx: puff(9, 17, 'dust p0') + puff(7, 16, 'dust p1') },
-      css: id => `${blink(id, 3)}
-        $ .mover{animation:${id}-mv ${d(5)} ease-in-out infinite}
-        $ .flip{animation:${id}-fl ${d(5)} infinite}
-        $ .look{transform:translateX(1px)}
-        $ .jumper{animation:${id}-bn ${d(0.4)} ease-in-out infinite}
-        $ .leg{animation:${id}-lg ${d(0.4)} steps(1) infinite} $ .l2,$ .l4{animation-delay:${d(0.2)}}
-        $ .armL{animation:${id}-sw ${d(0.4)} ease-in-out infinite} $ .armR{animation:${id}-sw ${d(0.4)} ease-in-out infinite;animation-delay:${d(0.2)}}
-        $ .tilt{transform:rotate(3deg)}
-        $ .dust{opacity:0;animation:${id}-ds ${d(0.8)} ease-out infinite} $ .p1{animation-delay:${d(0.4)}}
-        @keyframes ${id}-mv{0%,100%{transform:translateX(-7px)}44%,50%{transform:translateX(7px)}94%{transform:translateX(-7px)}}
-        @keyframes ${id}-fl{0%,46.9%{transform:scaleX(1)}47%,96.9%{transform:scaleX(-1)}97%,100%{transform:scaleX(1)}}
-        @keyframes ${id}-bn{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
-        @keyframes ${id}-lg{0%{transform:scaleY(1)}50%{transform:scaleY(.5)}}
-        @keyframes ${id}-sw{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
-        @keyframes ${id}-ds{0%{opacity:.9;transform:translateX(0) scale(.6)}100%{opacity:0;transform:translateX(-3px) scale(1.4)}}`,
+      sprite: { walk: true, fx: puff(9.5, 17, 'dust dL') + puff(20.5, 17, 'dust dR') },
+      css: id => {
+        const T = WORK_TRACK.dur, D = d(T / 1000);
+        return `${blink(id, 3.1)}
+        $ .mover{animation:${id}-mv ${D} infinite}
+        $ .look{animation:${id}-lk ${D} steps(1) infinite}
+        $ .jumper{animation:${id}-bb ${D} steps(1) infinite}
+        ${scuttleCss(id, WORK_TRACK)}
+        $ .armL{animation:${id}-al ${D} ease-in-out infinite}
+        $ .armR{animation:${id}-ar ${D} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${D} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${D} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${D} steps(1) infinite}
+        $ .dL{opacity:0;animation:${id}-dl ${D} infinite}
+        $ .dR{opacity:0;animation:${id}-dr ${D} infinite}
+        @keyframes ${id}-mv{${msKf(T, [
+          [[0, 140], 'transform:translateX(-7px);animation-timing-function:cubic-bezier(.2,.6,.3,1)'],
+          [740, 'transform:translateX(1.5px);animation-timing-function:ease-out'],
+          [[860, 1100], 'transform:translateX(1px);animation-timing-function:cubic-bezier(.2,.6,.3,1)'],
+          [1700, 'transform:translateX(7.5px);animation-timing-function:ease-out'],
+          [[1830, 2550], 'transform:translateX(7px);animation-timing-function:cubic-bezier(.22,.55,.25,1)'],
+          [3950, 'transform:translateX(-7.6px);animation-timing-function:ease-out'],
+          [[4090, 4800], 'transform:translateX(-7px)'],
+        ])}}
+        @keyframes ${id}-lk{${msKf(T, [
+          [[0, 1020, 4660, 4800], 'transform:translateX(1px)'],
+          [860, 'transform:translate(1px,-.5px)'],
+          [[1950, 4220], 'transform:translate(0,0)'],
+          [2280, 'transform:translateX(-1px)'],
+        ])}}
+        @keyframes ${id}-bb{${scuttleBob(WORK_TRACK)}}
+        @keyframes ${id}-sh{${scuttleShadow(WORK_TRACK)}}
+        @keyframes ${id}-tl{${msKf(T, [
+          [[0, 880, 1000, 1880, 2400, 4160, 4800], 'transform:rotate(0)'],
+          [90, 'transform:rotate(-3deg)'],
+          [[180, 710], 'transform:rotate(4deg)'],
+          [[775, 1065], 'transform:rotate(-2.5deg)'],
+          [[1140, 1670], 'transform:rotate(4.5deg)'],
+          [1760, 'transform:rotate(-3.5deg)'],
+          [2500, 'transform:rotate(3deg)'],
+          [[2600, 3920], 'transform:rotate(-5deg)'],
+          [4015, 'transform:rotate(4deg)'],
+        ])}}
+        @keyframes ${id}-sq{${msKf(T, [
+          [[0, 930, 1000, 1930, 2000, 2150, 2400, 4220, 4800], 'transform:scale(1,1)'],
+          [[90, 2500], 'transform:scale(1.07,.91)'],
+          [[160, 720, 1120, 1680], 'transform:scale(.99,1.02)'],
+          [780, 'transform:scale(1.07,.92)'],
+          [860, 'transform:scale(.98,1.03)'],
+          [1065, 'transform:scale(1.06,.93)'],
+          [1755, 'transform:scale(1.08,.91)'],
+          [1845, 'transform:scale(.97,1.04)'],
+          [2060, 'transform:scale(1.03,.96)'],
+          [[2580, 3920], 'transform:scale(.98,1.03)'],
+          [4010, 'transform:scale(1.09,.9)'],
+          [4110, 'transform:scale(.96,1.05)'],
+        ])}}
+        @keyframes ${id}-al{${msKf(T, [
+          [[0, 4140, 4360, 4580, 4800], 'transform:translate(0,0)'],
+          [[90, 860, 1000, 1065, 2500], 'transform:translate(0,-1.5px)'],
+          [[140, 440, 930, 1100, 1400, 2020, 2140, 2550, 2830, 3110, 3390, 3670, 3950], 'transform:translate(-.5px,-2.5px)'],
+          [[290, 590, 740, 1250, 1550, 1700, 2690, 2970, 3250, 3530, 3810], 'transform:translate(.5px,-1px)'],
+          [[1860, 1960, 2240, 2400], 'transform:translate(0,-.5px)'],
+          [2080, 'transform:translate(.5px,0)'],
+          [4450, 'transform:translate(-.5px,-1.5px)'],
+        ])}}
+        @keyframes ${id}-ar{${msKf(T, [
+          [[0, 4140, 4360, 4580, 4800], 'transform:translate(0,0)'],
+          [[90, 860, 1000, 1065, 2500], 'transform:translate(0,-1.5px)'],
+          [[140, 440, 1100, 1400, 2550, 2830, 3110, 3390, 3670, 3950], 'transform:translate(-.5px,-1px)'],
+          [[290, 590, 740, 930, 1250, 1550, 1700, 2080, 2190, 2690, 2970, 3250, 3530, 3810], 'transform:translate(.5px,-2.5px)'],
+          [[1860, 1960, 2240, 2400], 'transform:translate(0,-.5px)'],
+          [2020, 'transform:translate(-.5px,0)'],
+          [4490, 'transform:translate(.5px,-1.5px)'],
+        ])}}
+        @keyframes ${id}-dl{${dustKf(T, [[140, 320], [1100, 320], [3950, 340]], -2.5)}}
+        @keyframes ${id}-dr{${dustKf(T, [[1700, 320], [2550, 320], [3110, 320]], 2.5)}}`;
+      },
     },
     {
       id: 'writing', name: 'Writing', when: 'Claude is streaming its reply: typing away at a laptop.',
@@ -455,14 +738,14 @@
         over: LAPTOP,
       },
       css: id => `${blink(id, 3.4)}
-        $ .armL{animation:${id}-ty ${d(0.22)} steps(1) infinite} $ .armR{animation:${id}-ty2 ${d(0.22)} steps(1) infinite;animation-delay:${d(0.11)}}
+        $ .armL{animation:${id}-ty ${d(0.22)} ease-in-out infinite} $ .armR{animation:${id}-ty2 ${d(0.22)} ease-in-out infinite;animation-delay:${d(0.11)}}
         $ .jumper{animation:${id}-bn ${d(0.44)} ease-in-out infinite}
         $ .look{animation:${id}-lk ${d(5)} ease-in-out infinite}
         $ .tilt{animation:${id}-tl ${d(5)} ease-in-out infinite}
         ${glow(id)}
         $ .code{opacity:0;animation:${id}-cd ${d(1.8)} ease-out infinite} $ .k1{animation-delay:${d(0.6)}} $ .k2{animation-delay:${d(1.2)}}
-        @keyframes ${id}-ty{0%{transform:translate(0,0)}50%{transform:translate(1px,1px)}}
-        @keyframes ${id}-ty2{0%{transform:translate(0,0)}50%{transform:translate(-1px,1px)}}
+        @keyframes ${id}-ty{${PRESS(1, 1)}}
+        @keyframes ${id}-ty2{${PRESS(-1, 1)}}
         @keyframes ${id}-bn{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5px)}}
         @keyframes ${id}-lk{0%,68%,86%,100%{transform:translateY(0)}72%,82%{transform:translate(1px,-1px)}}
         @keyframes ${id}-tl{0%,68%,86%,100%{transform:rotate(0)}72%,82%{transform:rotate(-3deg)}}
@@ -506,30 +789,64 @@
     {
       id: 'stroll', name: 'Strolling', wide: true, when: 'Volta: pacing back and forth with its hands clasped behind its back, eyes on the ground, deep in thought.',
       sprite: {
+        walk: true,
         fx: [0, 1, 2].map(i => r(18 + i * 2, 6, 1, 1, CLAY, ` class="hm h${i}"`)).join(''),
       },
-      css: id => `${blink(id, 4.2)}
-        $ .mover{animation:${id}-mv ${d(9)} ease-in-out infinite}
-        $ .flip{animation:${id}-fl ${d(9)} infinite}
-        $ .jumper{animation:${id}-bn ${d(0.9)} ease-in-out infinite}
-        $ .leg{animation:${id}-lg ${d(0.9)} steps(1) infinite} $ .l2,$ .l4{animation-delay:${d(0.45)}}
-        $ .look{transform:translate(1px,1px)}
-        $ .tilt{animation:${id}-tl ${d(9)} ease-in-out infinite}
-        $ .squash{animation:${id}-sq ${d(9)} ease-in-out infinite}
-        $ .armL{animation:${id}-hb ${d(0.9)} ease-in-out infinite}
-        $ .armR{animation:${id}-hf ${d(0.9)} ease-in-out infinite}
-        $ .hm{opacity:0;animation:${id}-hm ${d(9)} infinite} $ .h1{animation-name:${id}-hm1} $ .h2{animation-name:${id}-hm2}
-        @keyframes ${id}-mv{0%,100%{transform:translateX(-10px)}40%,52%{transform:translateX(10px)}92%{transform:translateX(-10px)}}
-        @keyframes ${id}-fl{0%,45.9%{transform:scaleX(1)}46%,95.9%{transform:scaleX(-1)}96%,100%{transform:scaleX(1)}}
-        @keyframes ${id}-bn{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
-        @keyframes ${id}-lg{0%{transform:scaleY(1)}50%{transform:scaleY(.5)}}
-        @keyframes ${id}-tl{0%,38%,54%,100%{transform:rotate(4deg)}42%,50%{transform:rotate(-2deg)}}
-        @keyframes ${id}-hb{0%,100%{transform:translate(0,1px)}50%{transform:translate(-1px,1px)}}
-        @keyframes ${id}-hf{0%,100%{transform:translate(-12px,0)}50%{transform:translate(-13px,0)}}
-        @keyframes ${id}-sq{0%,40%,48%,100%{transform:scale(1,1)}43%{transform:scale(.97,1.06)}46%{transform:scale(1.05,.93)}}
-        @keyframes ${id}-hm{0%,41%{opacity:0}42%,51%{opacity:1}52%,100%{opacity:0}}
-        @keyframes ${id}-hm1{0%,43%{opacity:0}44%,51%{opacity:1}52%,100%{opacity:0}}
-        @keyframes ${id}-hm2{0%,45%{opacity:0}46%,51%{opacity:1}52%,100%{opacity:0}}`,
+      css: id => {
+        const T = STROLL_TRACK.dur, D = d(T / 1000);
+        return `${blink(id, 4.3)}
+        $ .mover{animation:${id}-mv ${D} infinite}
+        $ .jumper{animation:${id}-bb ${D} steps(1) infinite}
+        ${scuttleCss(id, STROLL_TRACK)}
+        $ .look{animation:${id}-lk ${D} steps(1) infinite}
+        $ .tilt{animation:${id}-tl ${D} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${D} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${D} steps(1) infinite}
+        $ .armL,$ .armR{animation:${id}-hb ${D} steps(1) infinite}
+        $ .hm{opacity:0;animation:${id}-hm ${D} steps(1) infinite} $ .h1{animation-name:${id}-hm1} $ .h2{animation-name:${id}-hm2}
+        @keyframes ${id}-mv{${msKf(T, [
+          [[0, 180], 'transform:translateX(-10px);animation-timing-function:ease-in-out'],
+          [1740, 'transform:translateX(2.2px);animation-timing-function:ease-out'],
+          [[1880, 2260], 'transform:translateX(2px);animation-timing-function:ease-in-out'],
+          [3420, 'transform:translateX(10.3px);animation-timing-function:ease-out'],
+          [[3580, 4860], 'transform:translateX(10px);animation-timing-function:cubic-bezier(.3,.05,.25,1)'],
+          [6940, 'transform:translateX(-7px);animation-timing-function:ease-out'],
+          [7520, 'transform:translateX(-10.3px);animation-timing-function:ease-out'],
+          [[7680, 8400], 'transform:translateX(-10px)'],
+        ])}}
+        @keyframes ${id}-bb{${scuttleBob(STROLL_TRACK)}}
+        @keyframes ${id}-sh{${scuttleShadow(STROLL_TRACK)}}
+        @keyframes ${id}-hb{${scuttleStep(STROLL_TRACK, p => {
+          const y = p < 0 ? 0.5 : (p === 8 || p % 2 === 0 ? 0.8 : 0.3);
+          return `transform:translateY(${y}px) scaleX(.5)`;
+        })}}
+        @keyframes ${id}-lk{${msKf(T, [
+          [[0, 2160, 8200, 8400], 'transform:translate(1px,1px)'],
+          [[1880, 3580, 7680], 'transform:translate(0,1px)'],
+          [3960, 'transform:translate(1px,-.5px)'],
+          [4500, 'transform:translate(-1px,1px)'],
+        ])}}
+        @keyframes ${id}-tl{${msKf(T, [
+          [[0, 1840, 2160, 7860, 8400], 'transform:rotate(0)'],
+          [120, 'transform:rotate(-1.5deg)'],
+          [[280, 1680], 'transform:rotate(3deg)'],
+          [[2360, 3360], 'transform:rotate(2.5deg)'],
+          [[3580, 4460], 'transform:rotate(-2deg)'],
+          [[4780, 7640], 'transform:rotate(1.5deg)'],
+          [[4980, 7440], 'transform:rotate(-3deg)'],
+        ])}}
+        @keyframes ${id}-sq{${msKf(T, [
+          [[0, 260, 1960, 2140, 2340, 3720, 4640, 4940, 7820, 8260, 8400], 'transform:scale(1,1)'],
+          [[110, 2210, 4790], 'transform:scale(1.03,.96)'],
+          [[1800, 3500, 7600], 'transform:scale(1.04,.95)'],
+          [2040, 'transform:scale(.98,1.03)'],
+          [4140, 'transform:scale(.97,1.05)'],
+          [8020, 'transform:scale(.98,1.04)'],
+        ])}}
+        @keyframes ${id}-hm{${msKf(T, [[[0, 4660, 8400], 'opacity:0'], [3720, 'opacity:1']])}}
+        @keyframes ${id}-hm1{${msKf(T, [[[0, 4660, 8400], 'opacity:0'], [3960, 'opacity:1']])}}
+        @keyframes ${id}-hm2{${msKf(T, [[[0, 4660, 8400], 'opacity:0'], [4220, 'opacity:1']])}}`;
+      },
     },
     {
       id: 'sleeping', name: 'Sleeping', when: 'The session has been idle for a long while.',
@@ -579,47 +896,117 @@
         $ .jumper{animation:${id}-j ${d(2.2)} infinite}
         $ .squash{animation:${id}-sq ${d(2.2)} infinite}
         $ .mover{animation:${id}-sh ${d(2.2)} infinite}
-        $ .armL,$ .armR{animation:${id}-fl ${d(0.18)} steps(1) infinite} $ .armR{animation-delay:${d(0.09)}}
-        $ .leg{animation:${id}-lg ${d(0.18)} steps(1) infinite} $ .l2,$ .l4{animation-delay:${d(0.09)}}
+        $ .armL,$ .armR{animation:${id}-fl ${d(0.18)} linear infinite} $ .armR{animation-delay:${d(0.09)}}
+        $ .leg{animation:${id}-lg ${d(0.18)} linear infinite} $ .l2,$ .l4{animation-delay:${d(0.09)}}
         $ .bang{transform-origin:50% 100%;animation:${id}-bg ${d(2.2)} infinite}
         $ .drop{animation:${id}-dr ${d(2.2)} ease-in infinite}
         @keyframes ${id}-j{0%{transform:translateY(0)}5%{transform:translateY(-5px)}12%,100%{transform:translateY(0)}}
         @keyframes ${id}-sq{0%{transform:scale(1,1)}4%{transform:scale(.88,1.18)}12%{transform:scale(1.14,.84)}18%,100%{transform:scale(1,1)}}
         @keyframes ${id}-sh{0%,14%,46%,100%{transform:translateX(0)}17%,23%,29%,35%,41%{transform:translateX(-1px)}20%,26%,32%,38%,44%{transform:translateX(1px)}}
-        @keyframes ${id}-fl{0%{transform:translateY(-3px)}50%{transform:translateY(-1px)}}
-        @keyframes ${id}-lg{0%{transform:scaleY(1)}50%{transform:scaleY(.5)}}
+        @keyframes ${id}-fl{0%,100%{transform:translateY(-3px)}30%{transform:translateY(-1.6px)}50%{transform:translateY(-1px)}75%{transform:translateY(-2.6px)}}
+        @keyframes ${id}-lg{${TAP}}
         @keyframes ${id}-bg{0%{opacity:0;transform:scale(.2)}6%{opacity:1;transform:scale(1.4)}12%{transform:scale(1)}80%{opacity:1;transform:scale(1)}90%,100%{opacity:0;transform:scale(1)}}
         @keyframes ${id}-dr{0%,18%{opacity:0;transform:translate(0,0)}24%{opacity:1}62%{opacity:1;transform:translate(1px,6px)}70%,100%{opacity:0;transform:translate(1px,7px)}}`,
     },
     {
       id: 'searching', name: 'Searching', when: 'Claude is searching files or the web. It stops, lifts the glass to its eye and takes a close look.',
       sprite: {
+        walk: true,
         front: `<g class="mag">${r(24, 9, 3, 1, INK)}${r(23, 10, 1, 3, INK)}${r(27, 10, 1, 3, INK)}${r(24, 13, 3, 1, INK)}${r(24, 10, 3, 3, BLUE, ' opacity=".55"')}
           <g class="bigeye">${r(24, 10, 3, 3, INK)}${r(24, 10, 1, 1, '#FFF')}${r(25, 11, 1, 1, '#3A3836')}</g>
           ${r(24, 10, 1, 1, '#FFF', ' class="glint"')}${r(22, 13, 1, 1, INK)}${r(21, 14, 1, 1, INK)}</g>`,
       },
-      css: id => `${blink(id, 3.3)}
-        $ .mover{animation:${id}-mv ${d(5)} ease-in-out infinite}
-        $ .leg{animation:${id}-lg ${d(5)} infinite}
-        $ .tilt{animation:${id}-ln ${d(5)} ease-in-out infinite}
-        $ .squash{animation:${id}-sq ${d(5)} ease-in-out infinite}
-        $ .armR{animation:${id}-ar ${d(5)} ease-in-out infinite}
-        $ .mag{animation:${id}-mg ${d(5)} ease-in-out infinite}
-        $ .bigeye{transform-origin:50% 50%;animation:${id}-be ${d(5)} infinite}
-        $ .glint{animation:${id}-gl ${d(1.2)} steps(1) infinite}
-        $ .look{animation:${id}-lk ${d(5)} ease-in-out infinite}
-        $ .eyes-n{animation:${id}-en ${d(5)} steps(1) infinite} $ .eyes-s{animation:${id}-es ${d(5)} steps(1) infinite}
-        @keyframes ${id}-mv{0%,96%,100%{transform:translateX(0)}32%,66%{transform:translateX(4px)}}
-        @keyframes ${id}-lg{0%,4%,8%,12%,16%,20%,24%,28%,68%,72%,76%,80%,84%,88%,92%{transform:scaleY(1)}2%,6%,10%,14%,18%,22%,26%,30%,70%,74%,78%,82%,86%,90%,94%{transform:scaleY(.5)}32%,66%,96%,100%{transform:scaleY(1)}}
-        @keyframes ${id}-ln{0%,30%,68%,100%{transform:rotate(0)}36%,62%{transform:rotate(5deg)}}
-        @keyframes ${id}-sq{0%,30%,68%,100%{transform:scale(1,1)}36%{transform:scale(1.04,.95)}44%,58%{transform:scale(.98,1.04)}64%{transform:scale(1,1)}}
-        @keyframes ${id}-ar{0%,36%,64%,100%{transform:translate(-1px,-1px)}42%,58%{transform:translate(-4px,-1px)}}
-        @keyframes ${id}-mg{0%,100%{transform:translate(0,0)}8%,24%{transform:translate(0,-1px)}16%{transform:translate(0,0)}36%{transform:translate(0,0)}42%,58%{transform:translate(-7px,1px)}64%{transform:translate(0,0)}76%,92%{transform:translate(0,-1px)}84%{transform:translate(0,0)}}
-        @keyframes ${id}-be{0%,41.9%{opacity:0;transform:scale(.6)}42%{opacity:1;transform:scale(.6)}46%{transform:scale(1.25)}50%{transform:scale(1.05)}54%{transform:scale(1.2)}58%{opacity:1;transform:scale(1)}58.1%,100%{opacity:0}}
-        @keyframes ${id}-gl{0%{opacity:1}50%{opacity:0}}
-        @keyframes ${id}-lk{0%,30%,68%,100%{transform:translateX(1px)}36%,62%{transform:translate(1px,1px)}}
-        @keyframes ${id}-en{0%,41.9%{opacity:1}42%,57.9%{opacity:0}58%,100%{opacity:1}}
-        @keyframes ${id}-es{0%,41.9%{opacity:0}42%,57.9%{opacity:1}58%,100%{opacity:0}}`,
+      css: id => {
+        const T = SEARCH_TRACK.dur, D = d(T / 1000);
+        return `${blink(id, 3.4)}
+        $ .mover{animation:${id}-mv ${D} infinite}
+        ${scuttleCss(id, SEARCH_TRACK)}
+        $ .jumper{animation:${id}-bb ${D} steps(1) infinite}
+        $ .shadowg{animation:${id}-sh ${D} steps(1) infinite}
+        $ .tilt{animation:${id}-ln ${D} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${D} ease-in-out infinite}
+        $ .armL{animation:${id}-al ${D} ease-in-out infinite}
+        $ .armR{animation:${id}-ar ${D} ease-in-out infinite}
+        $ .mag{animation:${id}-mg ${D} ease-in-out infinite}
+        $ .bigeye{transform-origin:50% 50%;animation:${id}-be ${D} infinite}
+        $ .glint{animation:${id}-gl ${D} steps(1) infinite}
+        $ .look{animation:${id}-lk ${D} steps(1) infinite}
+        $ .eyes-n{animation:${id}-en ${D} steps(1) infinite} $ .eyes-s{animation:${id}-es ${D} steps(1) infinite}
+        @keyframes ${id}-mv{${msKf(T, [
+          [[0, 140], 'transform:translateX(-2px);animation-timing-function:cubic-bezier(.22,.55,.28,1)'],
+          [1100, 'transform:translateX(4px);animation-timing-function:ease-out'],
+          [[1240, 3340], 'transform:translateX(3.5px);animation-timing-function:cubic-bezier(.22,.55,.28,1)'],
+          [4240, 'transform:translateX(-2.5px);animation-timing-function:ease-out'],
+          [[4380, 5000], 'transform:translateX(-2px)'],
+        ])}}
+        @keyframes ${id}-bb{${scuttleBob(SEARCH_TRACK)}}
+        @keyframes ${id}-sh{${scuttleShadow(SEARCH_TRACK)}}
+        @keyframes ${id}-ln{${msKf(T, [
+          [[0, 1280, 1360, 3080, 3200, 4440, 5000], 'transform:rotate(0)'],
+          [90, 'transform:rotate(-2deg)'],
+          [[180, 1080], 'transform:rotate(3deg)'],
+          [1155, 'transform:rotate(-1.5deg)'],
+          [1540, 'transform:rotate(6deg)'],
+          [[1640, 2120], 'transform:rotate(5deg)'],
+          [2240, 'transform:rotate(7deg)'],
+          [[2380, 2860], 'transform:rotate(5.5deg)'],
+          [[3280, 4300], 'transform:rotate(2deg)'],
+          [[3400, 4220], 'transform:rotate(-3.5deg)'],
+        ])}}
+        @keyframes ${id}-sq{${msKf(T, [
+          [[0, 1340, 3080, 3200, 4500, 5000], 'transform:scale(1,1)'],
+          [[90, 3280], 'transform:scale(1.06,.93)'],
+          [[180, 1080, 3400, 4220], 'transform:scale(.99,1.02)'],
+          [[1160, 4300], 'transform:scale(1.07,.92)'],
+          [[1260, 4400], 'transform:scale(.98,1.03)'],
+          [[1560, 2860], 'transform:scale(.97,1.05)'],
+        ])}}
+        @keyframes ${id}-al{${msKf(T, [
+          [[0, 1240, 1360, 3080, 3220, 4380, 5000], 'transform:translate(0,0)'],
+          [[90, 300, 620, 940, 3280, 3490, 3790, 4090], 'transform:translate(0,-1px)'],
+          [[140, 460, 780, 3340, 3640, 3940], 'transform:translate(-.5px,-2px)'],
+          [[1520, 2120, 2360, 2860], 'transform:translate(0,-1.5px)'],
+          [2220, 'transform:translate(-.5px,-2.5px)'],
+        ])}}
+        @keyframes ${id}-ar{${msKf(T, [
+          [[0, 460, 780, 1240, 1360, 3080, 3280, 3640, 3940, 4380, 5000], 'transform:translate(-1px,-1px)'],
+          [[300, 620, 940, 3490, 3790, 4090], 'transform:translate(-1px,-1.5px)'],
+          [1500, 'transform:translate(-4.5px,-1.5px)'],
+          [[1580, 2860], 'transform:translate(-4px,-1px)'],
+        ])}}
+        @keyframes ${id}-mg{${msKf(T, [
+          [[0, 460, 780, 1240, 3120, 3260, 3640, 3940, 4380, 5000], 'transform:translate(0,0)'],
+          [[90, 3040, 3300], 'transform:translate(0,.5px)'],
+          [[300, 620, 940, 3490, 3790, 4090], 'transform:translate(0,-.5px)'],
+          [1100, 'transform:translate(.5px,.5px)'],
+          [1360, 'transform:translate(0,0);animation-timing-function:cubic-bezier(.2,.8,.3,1)'],
+          [1500, 'transform:translate(-7.5px,.5px)'],
+          [[1580, 2120, 2360, 2860], 'transform:translate(-7px,1px)'],
+          [2240, 'transform:translate(-6.5px,1px)'],
+          [4240, 'transform:translate(-.5px,.5px)'],
+        ])}}
+        @keyframes ${id}-be{${msKf(T, [
+          [[0, 1555], 'opacity:0;transform:scale(.5)'],
+          [1560, 'opacity:1;transform:scale(.5);animation-timing-function:cubic-bezier(.2,1.2,.4,1)'],
+          [1690, 'opacity:1;transform:scale(1.28)'],
+          [[1800, 2140], 'opacity:1;transform:scale(1.05)'],
+          [2250, 'opacity:1;transform:scale(1.24)'],
+          [[2380, 2855], 'opacity:1;transform:scale(1.08)'],
+          [[2860, 5000], 'opacity:0;transform:scale(.6)'],
+        ])}}
+        @keyframes ${id}-gl{${msKf(T, [
+          [[0, 780, 1980, 2620, 4080, 5000], 'opacity:0'],
+          [[500, 1720, 2320, 3800], 'opacity:1'],
+        ])}}
+        @keyframes ${id}-lk{${msKf(T, [
+          [[0, 3140, 4860, 5000], 'transform:translateX(1px)'],
+          [1240, 'transform:translate(1px,1px)'],
+          [3200, 'transform:translateX(-1px)'],
+          [4380, 'transform:translate(0,0)'],
+        ])}}
+        @keyframes ${id}-en{${msKf(T, [[[0, 2860, 5000], 'opacity:1'], [1560, 'opacity:0']])}}
+        @keyframes ${id}-es{${msKf(T, [[[0, 2860, 5000], 'opacity:0'], [1560, 'opacity:1']])}}`;
+      },
     },
     {
       id: 'scrolling', name: 'Doom scrolling', when: 'A long wait: Clawd gets bored, holds a phone at its chest, face lit by the screen, and flicks through the feed, liking a post now and then.',
@@ -646,12 +1033,10 @@
       css: id => `${blink(id, 3)}
         $ .armR{transform-origin:0% 100%;animation:${id}-wv ${d(3)} ease-in-out infinite}
         $ .tilt{animation:${id}-tl ${d(3)} ease-in-out infinite}
-        $ .jumper{animation:${id}-hp ${d(3)} infinite}
         $ .eyes-n{animation:${id}-en ${d(3)} steps(1) infinite} $ .eyes-h{animation:${id}-eh ${d(3)} steps(1) infinite}
         $ .spk{transform-origin:50% 50%;opacity:0;animation:${id}-sp ${d(3)} ease-out infinite}
         @keyframes ${id}-wv{0%,52%,100%{transform:translate(0,0) rotate(0)}8%{transform:translate(0,-4px) rotate(-25deg)}16%,32%{transform:translate(0,-4px) rotate(20deg)}24%,40%{transform:translate(0,-4px) rotate(-25deg)}46%{transform:translate(0,-4px) rotate(0)}}
         @keyframes ${id}-tl{0%,52%,100%{transform:rotate(0)}8%,46%{transform:rotate(-5deg)}}
-        @keyframes ${id}-hp{0%,54%,66%,100%{transform:translateY(0)}60%{transform:translateY(-2px)}}
         @keyframes ${id}-en{0%,4.9%{opacity:1}5%,49.9%{opacity:0}50%,100%{opacity:1}}
         @keyframes ${id}-eh{0%,4.9%{opacity:0}5%,49.9%{opacity:1}50%,100%{opacity:0}}
         @keyframes ${id}-sp{0%,8%{opacity:0;transform:scale(0) rotate(0)}18%{opacity:1;transform:scale(1.1) rotate(45deg)}30%{opacity:1;transform:scale(.8) rotate(90deg)}42%,100%{opacity:0;transform:scale(0) rotate(135deg)}}`,
@@ -663,15 +1048,15 @@
         $ .tilt{animation:${id}-r ${d(1)} ease-in-out infinite alternate}
         $ .jumper{animation:${id}-b ${d(0.5)} ease-in-out infinite}
         $ .squash{animation:${id}-sq ${d(0.5)} ease-in-out infinite}
-        $ .armL{animation:${id}-a ${d(1)} steps(1) infinite} $ .armR{animation:${id}-a ${d(1)} steps(1) infinite;animation-delay:${d(0.5)}}
-        $ .leg{animation:${id}-lg ${d(0.5)} steps(1) infinite} $ .l2,$ .l3{animation-delay:${d(0.25)}}
+        $ .armL{animation:${id}-a ${d(1)} ease-in-out infinite} $ .armR{animation:${id}-a ${d(1)} ease-in-out infinite;animation-delay:${d(0.5)}}
+        $ .leg{animation:${id}-lg ${d(0.5)} ease-in-out infinite} $ .l2,$ .l3{animation-delay:${d(0.25)}}
         $ .shadowg{animation:${id}-sh ${d(0.5)} ease-in-out infinite}
         $ .nt{opacity:0;animation:${id}-nt ${d(2)} ease-out infinite} $ .n1{animation-delay:${d(1)}}
         @keyframes ${id}-r{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
         @keyframes ${id}-b{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
         @keyframes ${id}-sq{0%,100%{transform:scale(1.06,.92)}50%{transform:scale(.97,1.05)}}
-        @keyframes ${id}-a{0%{transform:translateY(-3px)}50%{transform:translateY(0)}}
-        @keyframes ${id}-lg{0%{transform:scaleY(1)}50%{transform:scaleY(.5)}}
+        @keyframes ${id}-a{0%,38%,100%{transform:translateY(-3px)}48%{transform:translateY(.5px)}55%,86%{transform:translateY(0)}95%{transform:translateY(-3.4px)}}
+        @keyframes ${id}-lg{${TAP}}
         @keyframes ${id}-sh{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.8)}}
         @keyframes ${id}-nt{0%{opacity:0;transform:translate(0,3px)}15%{opacity:1}70%{opacity:1;transform:translate(var(--dx),-3px)}100%{opacity:0;transform:translate(0,-6px)}}`,
     },
@@ -692,12 +1077,12 @@
       },
       css: id => `${eyes('c')}
         $ .armL{transform:translate(-1px,-3px)}
-        $ .armR{animation:${id}-st ${d(0.3)} steps(2) infinite}
+        $ .armR{animation:${id}-st ${d(0.3)} ease-in-out infinite}
         $ .tilt{animation:${id}-rk ${d(0.6)} ease-in-out infinite alternate}
         $ .jumper{animation:${id}-bp ${d(0.3)} ease-in-out infinite}
         $ .gtr{transform-origin:70% 70%;animation:${id}-gt ${d(0.3)} ease-in-out infinite}
         $ .mn{opacity:0;animation:${id}-mn ${d(1.8)} ease-out infinite} $ .m1{animation-delay:${d(0.9)}}
-        @keyframes ${id}-st{0%{transform:translate(-3px,-1px)}100%{transform:translate(-3px,1px)}}
+        @keyframes ${id}-st{0%,100%{transform:translate(-3px,-1px)}40%{transform:translate(-3px,1.2px)}55%{transform:translate(-3px,1px)}90%{transform:translate(-3px,-1.2px)}}
         @keyframes ${id}-rk{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
         @keyframes ${id}-bp{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
         @keyframes ${id}-gt{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
@@ -718,7 +1103,7 @@
         $ .tilt{animation:${id}-nd ${d(0.5)} ease-in-out infinite}
         $ .drum{transform-origin:50% 100%;animation:${id}-dr ${d(0.25)} ease-out infinite}
         $ .hit{transform-origin:50% 50%;opacity:0;animation:${id}-sp ${d(0.5)} steps(1) infinite} $ .hR{animation-delay:${d(0.25)}}
-        @keyframes ${id}-hit{0%,100%{transform:translateY(-3px)}45%{transform:translateY(1px)}}
+        @keyframes ${id}-hit{0%,100%{transform:translateY(-3px)}20%{transform:translateY(-3.5px)}42%{transform:translateY(1px)}50%{transform:translateY(.4px)}64%{transform:translateY(-1.4px)}}
         @keyframes ${id}-nd{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg)}}
         @keyframes ${id}-dr{0%{transform:scaleY(.94)}100%{transform:scaleY(1)}}
         @keyframes ${id}-sp{0%,40%{opacity:0;transform:scale(.4)}45%,60%{opacity:1;transform:scale(.6)}61%,100%{opacity:0}}`,
@@ -738,13 +1123,13 @@
         $ .squash{animation:${id}-sq ${d(0.5)} ease-in-out infinite}
         $ .tilt{animation:${id}-tl ${d(1)} ease-in-out infinite}
         $ .spk{transform-origin:50% 50%;animation:${id}-th ${d(0.5)} ease-out infinite}
-        $ .l1{animation:${id}-ft ${d(0.5)} steps(1) infinite}
+        $ .l1{animation:${id}-ft ${d(0.5)} ease-in-out infinite}
         $ .mn{opacity:0;animation:${id}-mn ${d(2)} ease-out infinite} $ .m1{animation-delay:${d(1)}}
         @keyframes ${id}-bp{0%,40%,100%{transform:translateY(0)}70%{transform:translateY(-1px)}}
         @keyframes ${id}-sq{0%,100%{transform:scale(1,1)}20%{transform:scale(1.04,.95)}}
         @keyframes ${id}-tl{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
         @keyframes ${id}-th{0%{transform:scale(1.3)}60%,100%{transform:scale(1)}}
-        @keyframes ${id}-ft{0%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-ft{${TAP}}
         @keyframes ${id}-mn{0%{opacity:0;transform:translate(0,3px)}15%{opacity:1}75%{opacity:1;transform:translate(var(--dx),-3px)}100%{opacity:0;transform:translate(0,-6px)}}`,
     },
 
@@ -797,10 +1182,10 @@
         $ .look{transform:translate(1px,-1px)}
         $ .jumper{animation:${id}-bob ${d(2)} ease-in-out infinite}
         $ .armR{transform:translate(-1px,-2px)}
-        $ .l4{animation:${id}-tp ${d(0.6)} steps(1) infinite}
+        $ .l4{animation:${id}-tp ${d(0.6)} ease-in-out infinite}
         $ .gear{transform-origin:50% 50%} $ .g0{animation:${id}-g0 ${d(2.4)} steps(8) infinite} $ .g1{animation:${id}-g1 ${d(1.2)} steps(4) infinite}
         @keyframes ${id}-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
-        @keyframes ${id}-tp{0%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-tp{${TAP}}
         @keyframes ${id}-g0{to{transform:rotate(360deg)}}
         @keyframes ${id}-g1{to{transform:rotate(-360deg)}}`,
     },
@@ -927,14 +1312,53 @@
       css: id => `${blink(id, 3)}
         $ .armL,$ .wt{animation:${id}-ar ${d(3.6)} ease-in-out infinite}
         $ .look{animation:${id}-lk ${d(3.6)} ease-in-out infinite}
-        $ .l4{animation:${id}-tp ${d(0.4)} steps(1) infinite}
+        $ .l4{animation:${id}-tp ${d(0.4)} ease-in-out infinite}
         $ .squash{animation:${id}-sq ${d(3.6)} ease-in-out infinite}
         $ .sigh{opacity:0;animation:${id}-si ${d(3.6)} ease-out infinite}
         @keyframes ${id}-ar{0%,10%,55%,100%{transform:translate(0,0)}20%,45%{transform:translate(3px,-1px)}}
         @keyframes ${id}-lk{0%,15%,52%,100%{transform:translate(0,0)}20%,45%{transform:translate(-1px,0)}}
-        @keyframes ${id}-tp{0%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-tp{${TAP}}
         @keyframes ${id}-sq{0%,55%,72%,100%{transform:scale(1,1)}62%{transform:scale(1.04,.92)}}
         @keyframes ${id}-si{0%,58%{opacity:0;transform:translate(0,0)}62%{opacity:1}80%,100%{opacity:0;transform:translate(3px,-1px)}}`,
+    },
+    {
+      id: 'pocketwatch', name: 'Pocket watch', tag: 'Alt: Idle',
+      when: 'Idling, then out comes a shiny silver pocket watch on its chain, face turned to Clawd. It clicks open, the lid swinging out, and a monocle pops onto one eye for a proper look. Snap shut, back to idling.',
+      sprite: {
+        front: `<g class="pw">
+          ${r(5, 8, 4, 1, '#B9C2CA')}${r(5, 9, 1, 1, '#B9C2CA')}${r(8, 9, 1, 1, '#B9C2CA')}${r(6, 10, 2, 1, '#8A939C')}
+          ${r(5, 11, 4, 1, '#E3E8EC')}${r(4, 12, 6, 4, '#B9C2CA')}${r(5, 16, 4, 1, '#8A939C')}${r(4, 12, 1, 4, '#E3E8EC')}${r(9, 12, 1, 4, '#8A939C')}
+          ${r(5, 12, 4, 4, '#CBD3DA')}${r(6, 12, 2, 1, '#A3ADB6')}${r(5, 13, 1, 2, '#A3ADB6')}${r(8, 13, 1, 2, '#A3ADB6')}${r(6, 15, 2, 1, '#A3ADB6')}${r(6, 13, 2, 2, '#E3E8EC')}
+          <g class="gleam">${r(5, 15, 1, 1, '#FFF')}${r(6, 14, 1, 1, '#FFF')}${r(7, 13, 1, 1, '#FFF', ' opacity=".6"')}</g>
+          ${r(9, 15, 1, 1, '#C9D1D8')}${r(10, 16, 1, 1, '#A3ADB6')}${r(11, 16, 1, 1, '#C9D1D8')}
+          <g class="lid">${r(5, 11, 4, 1, '#D6DCE1')}${r(4, 12, 6, 4, '#C9D1D8')}${r(5, 16, 4, 1, '#A3ADB6')}
+            ${r(5, 12, 4, 4, '#EEF2F5')}${r(5, 12, 2, 1, '#FFF')}${r(8, 14, 1, 2, '#D6DCE1')}${r(4, 13, 1, 2, '#8A939C')}</g>
+          <g class="click">${r(4, 9, 1, 3, '#FFF')}${r(3, 10, 3, 1, '#FFF')}</g></g>
+          <g class="mono">${r(18, 11, 2, 1, '#C9D1D8')}${r(17, 12, 1, 2, '#E3E8EC')}${r(20, 12, 1, 2, '#8A939C')}${r(18, 14, 2, 1, '#A3ADB6')}
+          ${r(18, 12, 2, 2, BLUE, ' opacity=".3"')}${r(18, 12, 1, 1, '#FFF', ' opacity=".8"')}${r(20, 14, 1, 1, STEEL)}${r(21, 15, 1, 2, STEEL)}</g>`,
+      },
+      css: id => `${blink(id, 4)}
+        $ .squash{animation:${id}-br ${d(2.4)} ease-in-out infinite}
+        $ .armL{animation:${id}-ar ${d(6)} ease-in-out infinite}
+        $ .pw{transform-origin:100% 50%;animation:${id}-pw ${d(6)} ease-in-out infinite}
+        $ .lid{transform-origin:0% 50%;opacity:0;animation:${id}-ld ${d(6)} ease-out infinite}
+        $ .click{transform-origin:50% 50%;opacity:0;animation:${id}-ck ${d(6)} ease-out infinite}
+        $ .gleam{opacity:0;animation:${id}-gm ${d(6)} ease-in-out infinite}
+        $ .mono{transform-origin:50% 50%;opacity:0;animation:${id}-mo ${d(6)} ease-out infinite}
+        $ .look{animation:${id}-lk ${d(6)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(6)} ease-in-out infinite}
+        $ .eyes-n{animation:${id}-en ${d(6)} steps(1) infinite} $ .eyes-w{animation:${id}-ew ${d(6)} steps(1) infinite}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(.98,1.05)}}
+        @keyframes ${id}-ar{0%,40%,88%,100%{transform:translate(0,0)}46%,82%{transform:translate(2px,-3px)}}
+        @keyframes ${id}-pw{0%,44%{transform:translate(2px,-3px) scale(0)}46%{transform:translate(2px,-3px) scale(.3)}50%{transform:translate(2px,-3px) scale(1.15)}53%,79%{transform:translate(2px,-3px) scale(1)}84%,100%{transform:translate(2px,-3px) scale(0)}}
+        @keyframes ${id}-ld{0%,55.9%{opacity:0;transform:scaleX(1)}56%{opacity:1;transform:scaleX(.5)}59%{transform:scaleX(-1.12)}61%,75%{opacity:1;transform:scaleX(-1)}77%{opacity:1;transform:scaleX(.2)}77.1%,100%{opacity:0;transform:scaleX(1)}}
+        @keyframes ${id}-ck{0%,55%{opacity:0;transform:scale(0) rotate(0)}57%{opacity:1;transform:scale(1.2) rotate(45deg)}61%,75%{opacity:0;transform:scale(0) rotate(90deg)}77%{opacity:1;transform:scale(.9) rotate(135deg)}80%,100%{opacity:0;transform:scale(0) rotate(180deg)}}
+        @keyframes ${id}-gm{0%,62%{opacity:0;transform:translateX(0)}64%{opacity:.9}72%{opacity:.9;transform:translateX(2px)}74%,100%{opacity:0;transform:translateX(3px)}}
+        @keyframes ${id}-mo{0%,57%{opacity:0;transform:scale(0)}58%{opacity:1;transform:scale(.4)}61%{transform:scale(1.25)}64%,76%{opacity:1;transform:scale(1)}79%,100%{opacity:0;transform:scale(0)}}
+        @keyframes ${id}-lk{0%,46%,80%,100%{transform:translate(0,0)}58%,76%{transform:translate(-1px,0)}}
+        @keyframes ${id}-tl{0%,56%,80%,100%{transform:rotate(0)}60%{transform:rotate(5deg)}64%,76%{transform:rotate(2deg)}}
+        @keyframes ${id}-en{0%,57.9%{opacity:1}58%,76.9%{opacity:0}77%,100%{opacity:1}}
+        @keyframes ${id}-ew{0%,57.9%{opacity:0}58%,76.9%{opacity:1}77%,100%{opacity:0}}`,
     },
     {
       id: 'bubblegum', name: 'Bubble gum', tag: 'Alt: Long wait',
@@ -982,7 +1406,7 @@
         $ .armL{animation:${id}-ha ${d(0.6)} ease-in-out infinite} $ .armR{animation:${id}-ha ${d(0.6)} ease-in-out infinite;animation-delay:${d(0.3)}}
         $ .ball{transform-box:view-box;animation:${id}-b ${d(1.2)} linear infinite}
         @keyframes ${id}-lk{0%,100%{transform:translate(-1px,-1px)}50%{transform:translate(1px,-1px)}}
-        @keyframes ${id}-ha{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+        @keyframes ${id}-ha{0%,100%{transform:translateY(0)}35%{transform:translateY(-2.3px)}50%{transform:translateY(-2px)}75%{transform:translateY(.3px)}}
         @keyframes ${id}-b{0%{transform:translate(8px,12px)}10%{transform:translate(9px,7px)}20%{transform:translate(12px,3px)}30%{transform:translate(16px,1px)}40%{transform:translate(20px,3px)}50%{transform:translate(22px,7px)}60%{transform:translate(22px,12px)}75%{transform:translate(17px,13px)}90%{transform:translate(11px,13px)}100%{transform:translate(8px,12px)}}`,
     },
     {

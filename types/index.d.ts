@@ -1,5 +1,17 @@
 // The animations Clawd can show.
-export type AnimId = 'idle' | 'listening' | 'thinking' | 'writing' | 'stretch' | 'hop' | 'sleeping' | 'searching' | 'scrolling' | 'wave'
+export type AnimId =
+  | 'idle' | 'listening' | 'thinking' | 'writing' | 'stretch' | 'sleeping' | 'searching' | 'scrolling' | 'wave'
+  | 'bubblegum' | 'yawn' | 'chalkboard' | 'pocketwatch' | 'nightcap' | 'nodding'
+
+// The states a wait moves through. Each has a few animations to pick from (see
+// hooks/choreography.ts): the opener, a phase per kind of task, a break from each, the long
+// wait and the very long one.
+export type Phase = 'listening' | 'thinking' | 'writing' | 'searching'
+export type State = 'opener' | Phase | 'servers' | `break-${Phase}` | 'long' | 'sleep'
+
+// The slim band's two marks: orbs going round, quick while Claude waits on work, slow while
+// only servers run or Clawd sleeps.
+export type Mark = 'orbit' | 'slow'
 
 // A frame on screen: an animation (`writing`), its exit (`writing-out`), or its loop
 // without an entrance (`writing~`). hooks/sprites.ts holds the SVG for each.
@@ -11,8 +23,9 @@ export type Frame = string
 // `command` is a shell task's command line, which tells a server or watcher from a wait.
 export type WaitItem = { id: string; kind: string; label: string; hint: string; since: number; taskId?: string; agentId?: string; command?: string }
 
-// A quiet stretch: when Claude went quiet with work running, and the animation it opens with.
-export type Scene = { since: number; opener: 'wave' | 'hop' }
+// A quiet stretch: when Claude went quiet with work running. It also seeds the pick among each
+// state's animations, so one stretch keeps its picks and the next one rolls again.
+export type Scene = { since: number }
 
 // A frame Clawd shows: when it started, and for an exit, how far into its loop it cut in (ms).
 // `slot` is which of the two layers it is drawn in.

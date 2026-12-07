@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clawd State Planner</title>
+<meta name="claude:search" content="A planner for Clawd, the pixel mascot of the clawd-watch plugin. A table lists every state the plugin switches between, each filled with a starting animation; you add or remove alternative animations per state, several per state, and a live preview plays a simulated wait showing the full card and the slim line's orbit mark. Clean, minimal layout with a timeline scrubber and an animation library.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* VOICE work tool, quiet and exact
+   IDEA the plugin's own band, played on a test bench, with the state table as its wiring sheet
+   PICTURE the live band (full card and slim line) driven by a wait timeline
+   COLOUR white or near-black ground, ink, one clay accent from Clawd
+   TYPE Silkscreen for the title only + IBM Plex Sans
+   LAYOUT preview and controls across the top, timeline under them, table, then library; stacks below 720px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131313);--ink:light-dark(#1b1b1b,#ececec);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e6e6e6,#2a2a2a);--soft:light-dark(#f6f5f3,#1b1b1b);--stage:light-dark(#efedea,#202020);--clay:#D97757;--clayt:light-dark(#fbefe9,#2a1d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:36px max(16px,4vw) 64px;display:grid;gap:40px}
+h1{font:400 clamp(26px,4vw,36px)/1.05 Silkscreen,"Courier New",monospace;margin:0;color:var(--clay)}
+h2{font-size:18px;font-weight:600;margin:0}
+p{margin:0}
+.mut{color:var(--mut)}
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.head p{max-width:62ch;margin-top:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:500 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 14px;cursor:pointer}
+select{padding-right:8px}
+button:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pri{background:var(--clay);border-color:var(--clay);color:#fff}
+.pri:hover{background:#c96a4b}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:34px;padding:0 11px;font-size:13px}
+/* preview */
+.bench{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.views{display:grid;gap:12px}
+.cap{font-size:13px;color:var(--mut);margin-bottom:6px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;border:1px solid var(--line);border-radius:12px;padding:14px 18px 14px 14px}
+.pit{width:168px;height:116px;border-radius:8px;background:var(--stage);display:grid;place-items:center;overflow:hidden}
+.pit svg{height:100px;width:auto;max-width:100%;display:block}
+.txt{display:grid;gap:4px}
+.txt b{font-weight:500;overflow-wrap:anywhere}
+.txt span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.slim{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px}
+.slim .mk{width:32px;height:22px;flex:none}
+.slim .mk svg{width:32px;height:22px;display:block}
+.slim .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slim .e{color:var(--mut);font-variant-numeric:tabular-nums}
+.now{font-size:13px;color:var(--mut)}
+.now b{color:var(--ink);font-weight:500}
+.ctl{display:grid;gap:16px}
+.row{display:grid;gap:6px}
+.lab{font-size:13px;color:var(--mut)}
+.play{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* timeline */
+.tl{display:grid;gap:6px}
+.bar{position:relative;display:flex;height:34px;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--soft)}
+.bar i{display:block;height:100%;border-right:1px solid var(--bg);background:var(--stage)}
+.bar i.on{background:var(--clay)}
+.bar i.k-open{background:color-mix(in srgb,var(--stage),var(--ink) 8%)}
+.bar i.k-break{background:color-mix(in srgb,var(--stage),var(--ink) 4%)}
+.bar i.k-long{background:color-mix(in srgb,var(--stage),var(--ink) 14%)}
+.bar i.k-sleep{background:color-mix(in srgb,var(--stage),var(--ink) 22%)}
+.bar i.on{background:var(--clay)!important}
+.head-line{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+.ticks{position:relative;height:16px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}
+/* table */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-top:1px solid var(--line)}
+thead th{border-top:0;font-size:13px;font-weight:500;color:var(--mut)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr.cur{background:var(--clayt)}
+td.st{width:30%}
+td.st b{display:block;font-weight:500}
+td.st small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 4px 4px 6px;font-size:13px}
+.chip.alt{border-style:dashed}
+.chip .sp{width:44px;height:30px;display:grid;place-items:center;background:var(--stage);border-radius:6px;overflow:hidden}
+.chip .sp svg{height:28px;width:auto;max-width:44px}
+.mkc{display:flex;align-items:center;gap:8px}
+.mkc .mk{width:32px;height:22px;flex:none}
+.mkc .mk svg{width:32px;height:22px;display:block}
+.mkc select{min-height:34px;font-size:13px}
+.chip button{min-height:28px;width:28px;padding:0;border:0;border-radius:6px;color:var(--mut);font-size:16px}
+.add{min-height:38px;font-size:13px;color:var(--mut);border-style:dashed}
+.empty{font-size:13px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);max-width:80ch}
+/* library */
+.lhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.it{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.it .pit{width:100%;height:120px;border-radius:0;position:relative}
+.it .pit svg{height:96px}
+.it .meta{padding:10px 12px 12px;display:grid;gap:6px;align-content:start}
+.it .nm{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.it .nm b{font-weight:500}
+.it .nm span{font-size:12px;color:var(--mut);white-space:nowrap}
+.it p{font-size:13px;color:var(--mut)}
+.it .used{font-size:12px;color:var(--clay)}
+.it select{font-size:13px;min-height:34px;width:100%}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;width:min(720px,calc(100vw - 32px));max-height:min(80vh,760px)}
+dialog::backdrop{background:rgb(0 0 0/.35)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.db{padding:14px 18px 18px;display:grid;gap:16px}
+.og{display:grid;gap:8px}
+.ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.op{display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;padding:6px 8px;font-size:13px;font-weight:400}
+.op .sp{width:44px;height:30px;flex:none;display:grid;place-items:center;background:var(--stage);border-radius:6px;overflow:hidden}
+.op .sp svg{height:28px;width:auto;max-width:44px}
+.op[aria-pressed=true]{background:var(--clayt);color:var(--ink);border-color:var(--clay)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px}
+.toast[hidden],.toast button[hidden]{display:none}
+.toast button{min-height:30px;background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg),transparent 60%)}
+body.still svg *{animation-play-state:paused!important}
+@media(max-width:720px){.bench{grid-template-columns:minmax(0,1fr)}td.st{width:auto}.pit{width:128px;height:96px}.pit svg{height:80px}}
+@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}.card .pit{width:100%}thead{display:none}tbody tr{display:grid}td{border-top:0;padding:6px 14px}td.st{padding-top:14px}tbody tr+tr{border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<script>
+  // If the page's script fails, say so on the page instead of leaving it blank.
+  addEventListener('error', e => {
+    const p = document.getElementById('oops') || document.body.insertBefore(Object.assign(document.createElement('p'), { id: 'oops' }), document.body.firstChild);
+    p.style.cssText = 'margin:0;padding:10px 16px;background:#E5484D;color:#fff;font:14px system-ui';
+    p.textContent = `The planner hit an error: ${e.message} (line ${e.lineno}). Try reloading; if it stays, send this line to Claude.`;
+  });
+</script>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Clawd state planner</h1>
+      <p class="mut">Every state clawd-watch switches between, starting from the agreed lineup: the plugin's animations plus the chosen alternatives, no hop, the wave played three times and no idle breaks. Add alternatives to a state, more than one if you like, and watch a wait play through on the band and on the slim line.</p>
+    </div>
+    <div class="acts">
+      <button type="button" id="copy">Copy as JSON</button>
+      <button type="button" id="reset">Reset to agreed plan</button>
+    </div>
+  </header>
+
+  <section class="bench" aria-label="Preview">
+    <div class="views">
+      <div>
+        <div class="cap">Full card</div>
+        <div class="card"><div class="pit" id="pv"></div><div class="txt"><b id="pvText"></b><span id="pvTime"></span></div></div>
+      </div>
+      <div>
+        <div class="cap">Slim line</div>
+        <div class="slim"><span class="mk" id="mk"></span><span class="t" id="mkText"></span><span class="e" id="mkTime"></span><span class="mut" aria-hidden="true">︽</span></div>
+      </div>
+      <p class="now" id="now"></p>
+    </div>
+    <div class="ctl">
+      <div class="row"><span class="lab" id="taskL">Task Claude waits on</span><div class="seg" id="tasks" role="group" aria-labelledby="taskL"></div></div>
+      <div class="row"><span class="lab" id="rollL">States with several animations pick one at random</span><div class="play">
+        <button type="button" id="roll" aria-describedby="rollL">New wait, new picks</button></div></div>
+      <div class="row"><span class="lab" id="spdL">Wait clock</span><div class="play">
+        <button type="button" class="pri" id="play">Pause</button>
+        <div class="seg" id="spds" role="group" aria-labelledby="spdL"><button type="button" data-s="1">1×</button><button type="button" data-s="5" aria-pressed="true">5×</button><button type="button" data-s="20">20×</button></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="tl" aria-label="Timeline of one wait">
+    <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Time into the wait" aria-valuemin="0" aria-valuemax="240"></div>
+    <div class="ticks" id="ticks"></div>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <h2>States</h2>
+    <div class="tw"><table>
+      <thead><tr><th>State</th><th>Animations, one picked at random</th><th>Slim line</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="note">Click a row to jump the preview there. Dashed chips are not in the plugin yet. A break with no animation is skipped, so the task's own animation keeps playing. The slim line shows one of two orbit marks, chosen per phase; the opener and breaks keep the mark of the phase they interrupt. A state with several animations picks one at random when the wait starts and keeps it until the state ends, so only one shows at a time. Breaks pick again each time they come round. Use "New wait, new picks" to roll again. Drawings come from the animation sheet, and switches cut straight across here, without the plugin's exits and entrances.</p>
+  </section>
+
+  <section style="display:grid;gap:14px">
+    <div class="lhead"><h2>All animations</h2>
+      <div class="seg" id="filt" role="group" aria-label="Show"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="plugin">In the plugin</button><button type="button" data-f="alt">Alternatives</button><button type="button" data-f="extra">Sheet extras</button></div>
+    </div>
+    <div class="grid" id="lib"></div>
+  </section>
+</div>
+
+<dialog id="pick" aria-labelledby="pickT">
+  <div class="dh"><b id="pickT"></b><button type="button" id="pickDone">Done</button></div>
+  <div class="db" id="pickB"></div>
+</dialog>
+<div class="toast" id="toast" hidden><span id="toastT"></span><button type="button" id="undo">Undo</button></div>
+
+<!--@@DEFS@@-->
+<script>
+{
+  const { ANIMS, ALTS, sprite, base } = window.CLAWD;
+  // In the plugin today, minus hop, which this plan drops.
+  const PLUGIN = ['idle', 'listening', 'thinking', 'writing', 'stretch', 'sleeping', 'searching', 'scrolling', 'wave'];
+  const ALL = [...ANIMS, ...ALTS].filter(a => a.id !== 'hop').map(a => ({ ...a, kind: PLUGIN.includes(a.id) ? 'plugin' : ALTS.includes(a) ? 'alt' : 'extra' }));
+  const BY = Object.fromEntries(ALL.map(a => [a.id, a]));
+
+  // The slim line's marks: orbs going round, the same few for every phase.
+  const orbit = (id, dur, dim) => `<svg class="mk-${id}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 11" role="img" aria-label="${id} mark"><style>
+    .mk-${id} g{transform-box:view-box;transform-origin:8px 5.5px;animation:mk-${id} ${dur}s cubic-bezier(.45,.05,.55,.95) infinite}
+    .mk-${id} g+g{animation-delay:-${(dur * 0.09).toFixed(2)}s} .mk-${id} g+g+g{animation-delay:-${(dur * 0.18).toFixed(2)}s}
+    @keyframes mk-${id}{to{transform:rotate(360deg)}}</style>
+    ${[[1.5, 1], [1.15, 0.7], [0.85, 0.45]].map(([r, o]) => `<g><circle cx="8" cy="2" r="${r}" fill="#D97757" opacity="${(o * dim).toFixed(2)}"/></g>`).join('')}</svg>`;
+  const MARKS = { orbit: { name: 'Orbit', svg: orbit('orbit', 1.4, 1) }, slow: { name: 'Slow orbit', svg: orbit('slow', 3.6, 0.6) } };
+
+  // Breaks: how long each lasts, every 30 s. An empty break state means no break at all.
+  const STATES = [
+    { id: 'opener', name: 'Wait opens', when: '0 to 9 s, the wave three times over', def: ['wave'], k: 'open', fit: [] },
+    { id: 'listening', name: 'Command or Monitor', when: 'From 9 s: any other command, or a Monitor', def: ['listening', 'bubblegum', 'yawn'], mark: 'orbit', fit: ['Alt: Listening'] },
+    { id: 'thinking', name: 'Agent, or test and build', when: 'From 9 s: a background agent, or a command that tests, builds, installs or deploys', def: ['thinking'], mark: 'orbit', fit: ['Alt: Thinking'] },
+    { id: 'writing', name: 'Agent writing code', when: 'From 9 s: an agent whose description reads like writing', def: ['writing', 'chalkboard'], mark: 'orbit', fit: ['Alt: Writing'] },
+    { id: 'searching', name: 'Search', when: 'From 9 s: rg, grep, find, "search", "explore"…', def: ['searching'], mark: 'orbit', fit: ['Alt: Searching'] },
+    { id: 'servers', name: 'Servers only', when: 'Only servers or watchers left, or a command past 10 min. Text reads "Running in background"', def: ['idle', 'pocketwatch'], mark: 'slow', fit: ['Alt: Idle'] },
+    { id: 'break-listening', name: 'Break from listening', when: '30 to 38 s, 60 to 68 s', def: [], k: 'break', of: 'listening', ms: 8, fit: ['Alt: Break'] },
+    { id: 'break-thinking', name: 'Break from thinking', when: '30 to 38 s, 60 to 68 s', def: [], k: 'break', of: 'thinking', ms: 8, fit: ['Alt: Break'] },
+    { id: 'break-writing', name: 'Break from writing', when: '30 to 34 s, 60 to 64 s', def: ['stretch'], k: 'break', of: 'writing', ms: 4, fit: ['Alt: Break'] },
+    { id: 'break-searching', name: 'Break from searching', when: '30 to 38 s, 60 to 68 s', def: [], k: 'break', of: 'searching', ms: 8, fit: ['Alt: Break'] },
+    { id: 'long', name: 'Long wait', when: 'From 90 s, for any task', def: ['scrolling'], mark: 'orbit', fit: ['Alt: Long wait'] },
+    { id: 'sleep', name: 'Very long wait', when: 'From 3 min until the wait ends', def: ['sleeping', 'nightcap', 'nodding'], mark: 'slow', fit: ['Alt: Sleeping'] },
+  ];
+  const SB = Object.fromEntries(STATES.map(s => [s.id, s]));
+  const BREAK = Object.fromEntries(STATES.filter(s => s.of).map(s => [s.of, s]));
+  const TASKS = [
+    { id: 'cmd', label: 'Command', text: 'Waiting on command: ./scripts/sync.sh', st: 'listening' },
+    { id: 'build', label: 'Test or build', text: 'Waiting on command: npm test', st: 'thinking' },
+    { id: 'agent', label: 'Agent', text: 'Waiting on agent: Review the auth flow', st: 'thinking' },
+    { id: 'write', label: 'Agent writing', text: 'Waiting on agent: Fix the login redirect', st: 'writing' },
+    { id: 'search', label: 'Search', text: 'Waiting on command: rg "TODO" src', st: 'searching' },
+    { id: 'servers', label: 'Servers only', text: 'Running in background: npm run dev', st: 'servers' },
+  ];
+  const END = 240, OPEN = 9;
+
+  const spr = a => {
+    const sc = `.cl-${a.id}`;
+    const css = (base + '\n' + a.css(a.id)).replace(/\$/g, sc).replace(/\s+/g, ' ');
+    return `<svg class="cl-${a.id}" xmlns="http://www.w3.org/2000/svg" viewBox="${a.wide ? '-8 0 48 22' : '0 0 32 22'}" shape-rendering="crispEdges" role="img" aria-label="${a.name}"><style>${css}</style>${sprite(a.sprite)}</svg>`;
+  };
+
+  // The plan: animations per state and the mark per phase, kept in this browser
+  const KEY = 'clawd-state-planner-v2';
+  const fresh = () => ({ anims: Object.fromEntries(STATES.map(s => [s.id, [...s.def]])), marks: Object.fromEntries(STATES.filter(s => s.mark).map(s => [s.id, s.mark])) });
+  let plan = fresh();
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s) for (const st of STATES) {
+      if (Array.isArray(s.anims?.[st.id])) plan.anims[st.id] = s.anims[st.id].filter(id => BY[id]);
+      if (st.mark && MARKS[s.marks?.[st.id]]) plan.marks[st.id] = s.marks[st.id];
+    }
+  } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch {} };
+
+  // Simulation
+  let t = 6, loop = Math.floor(Math.random() * 1e6), speed = 5, playing = true, task = TASKS[0];
+  const stateAt = x => {
+    if (x < OPEN) return 'opener';
+    if (x >= 180) return 'sleep';
+    if (x >= 90) return 'long';
+    const ts = task.st, b = BREAK[ts];
+    if (b && x >= 30 && x % 30 < b.ms && plan.anims[b.id].length) return b.id;
+    return ts;
+  };
+  // One pick per wait (a seeded hash, so scrubbing back shows the same one); a break picks again each time.
+  const animAt = (sid, x) => {
+    const list = plan.anims[sid];
+    if (!list.length) return null;
+    const key = `${sid}|${loop}|${SB[sid].k === 'break' ? Math.floor(x / 30) : 0}`;
+    let h = 2166136261;
+    for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return list[(h >>> 0) % list.length];
+  };
+  const phaseAt = x => x >= 180 ? 'sleep' : x >= 90 ? 'long' : task.st;
+  const clock = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+
+  const $ = id => document.getElementById(id);
+  let shown = {}, segKey = '';
+  const paint = () => {
+    const sid = stateAt(t), aid = animAt(sid, t), mk = plan.marks[phaseAt(t)];
+    if (shown.a !== aid) { shown.a = aid; $('pv').innerHTML = aid ? spr(BY[aid]) : '<span class="empty">No animation</span>'; }
+    if (shown.m !== mk) { shown.m = mk; $('mk').innerHTML = MARKS[mk].svg; }
+    $('pvText').textContent = $('mkText').textContent = task.text + '…';
+    $('pvTime').textContent = $('mkTime').textContent = clock(t);
+    $('now').innerHTML = `<b>${SB[sid].name}</b> · ${aid ? BY[aid].name : 'nothing set'} · slim line: ${MARKS[mk].name}`;
+    if (shown.s !== sid) { shown.s = sid; document.querySelectorAll('#rows tr').forEach(r => r.classList.toggle('cur', r.dataset.s === sid)); }
+    drawBar(sid);
+  };
+
+  // Timeline: runs of one state across the wait, for the task chosen
+  const drawBar = sid => {
+    const key = task.id + JSON.stringify(plan.anims);
+    if (key !== segKey) {
+      segKey = key;
+      const segs = [];
+      for (let x = 0; x < END; x += 0.5) {
+        const s = stateAt(x), last = segs[segs.length - 1];
+        if (last && last.s === s) last.e = x + 0.5; else segs.push({ s, b: x, e: x + 0.5 });
+      }
+      $('bar').innerHTML = segs.map(g => `<i data-s="${g.s}" data-b="${g.b}" data-e="${g.e}" class="k-${SB[g.s].k || (g.s === 'long' || g.s === 'sleep' ? g.s : 'task')}" style="width:${(g.e - g.b) / END * 100}%" title="${SB[g.s].name}, ${clock(g.b)} to ${clock(g.e)}"></i>`).join('') + '<span class="head-line" id="ph"></span>';
+    }
+    $('bar').querySelectorAll('i').forEach(i => i.classList.toggle('on', +i.dataset.b <= t && t < +i.dataset.e));
+    $('ph').style.left = `${t / END * 100}%`;
+    $('bar').setAttribute('aria-valuenow', Math.round(t));
+  };
+  $('ticks').innerHTML = [0, 30, 60, 90, 120, 180, 240].map(x => `<span style="left:${x / END * 100}%">${x < 120 ? x + ' s' : x / 60 + ' min'}</span>`).join('');
+  $('ticks').lastElementChild.style.transform = 'translateX(-100%)';
+  const seek = x => { t = Math.max(0, Math.min(END - 0.01, x)); paint(); };
+  $('bar').addEventListener('pointerdown', e => {
+    const box = $('bar').getBoundingClientRect();
+    const go = ev => seek((ev.clientX - box.left) / box.width * END);
+    go(e); $('bar').setPointerCapture(e.pointerId);
+    $('bar').onpointermove = ev => ev.buttons && go(ev);
+  });
+  $('bar').addEventListener('keydown', e => { if (e.key === 'ArrowRight') seek(t + 5); if (e.key === 'ArrowLeft') seek(t - 5); });
+
+  let prev = performance.now();
+  const tick = now => {
+    const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+    if (playing) { t += dt * speed; if (t >= END) { t = 0; loop++; } paint(); }
+    requestAnimationFrame(tick);
+  };
+
+  // Controls
+  const seg = (id, attr, on) => {
+    const el = $(id);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      on(b.dataset[attr], b);
+    });
+  };
+  $('tasks').innerHTML = TASKS.map((x, i) => `<button type="button" data-t="${x.id}" aria-pressed="${i === 0}">${x.label}</button>`).join('');
+  const setTask = id => { task = TASKS.find(x => x.id === id); $('tasks').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === id))); paint(); };
+  seg('tasks', 't', setTask);
+  seg('spds', 's', v => { speed = +v; });
+  $('roll').addEventListener('click', () => { loop++; t = 0; paint(); });
+  $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; prev = performance.now(); });
+
+  // Table
+  const chip = (sid, aid, i) => {
+    const a = BY[aid];
+    return `<span class="chip${a.kind === 'plugin' ? '' : ' alt'}"><span class="sp">${spr(a)}</span>${a.name}<button type="button" data-rm="${sid}" data-i="${i}" aria-label="Remove ${a.name} from ${SB[sid].name}">×</button></span>`;
+  };
+  const markCell = s => s.mark
+    ? `<span class="mkc"><span class="mk">${MARKS[plan.marks[s.id]].svg}</span><select data-mark="${s.id}" aria-label="Slim line mark for ${s.name}">${Object.entries(MARKS).map(([k, m]) => `<option value="${k}"${plan.marks[s.id] === k ? ' selected' : ''}>${m.name}</option>`).join('')}</select></span>`
+    : `<span class="empty">Keeps the phase's mark</span>`;
+  const emptyText = s => s.k === 'break' ? `No break: ${SB[s.of].name.toLowerCase()} keeps playing` : 'Nothing set: Clawd would show no animation';
+  const drawRows = () => {
+    $('rows').innerHTML = STATES.map(s => `<tr data-s="${s.id}"><td class="st"><b>${s.name}</b><small>${s.when}</small></td>
+      <td><div class="chips">${plan.anims[s.id].map((a, i) => chip(s.id, a, i)).join('') || `<span class="empty">${emptyText(s)}</span>`}<button type="button" class="add" data-add="${s.id}">+ Add</button></div></td>
+      <td>${markCell(s)}</td></tr>`).join('');
+    shown.s = null; paint();
+  };
+  const JUMP = { opener: [1], listening: [10, 'cmd'], thinking: [10, 'agent'], writing: [10, 'write'], searching: [10, 'search'], servers: [10, 'servers'], 'break-listening': [31, 'cmd'], 'break-thinking': [31, 'agent'], 'break-writing': [31, 'write'], 'break-searching': [31, 'search'], long: [100], sleep: [190] };
+  $('rows').addEventListener('click', e => {
+    if (e.target.closest('select')) return;
+    const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]');
+    if (rm) { const before = snap(); plan.anims[rm.dataset.rm].splice(+rm.dataset.i, 1); commit(); toast('Removed', before); return; }
+    if (add) { openPick(add.dataset.add); return; }
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const [x, tk] = JUMP[tr.dataset.s];
+    if (tk) setTask(tk);
+    seek(x);
+  });
+  $('rows').addEventListener('change', e => {
+    const s = e.target.closest('[data-mark]'); if (!s) return;
+    plan.marks[s.dataset.mark] = s.value; commit();
+  });
+
+  // Picker
+  let pickFor = null;
+  const opt = a => `<button type="button" class="op" data-a="${a.id}" aria-pressed="${plan.anims[pickFor].includes(a.id)}"><span class="sp">${spr(a)}</span>${a.name}</button>`;
+  const drawPick = () => {
+    const s = SB[pickFor];
+    const fit = ALL.filter(a => s.fit.includes(a.tag));
+    const groups = [['Suggested for this state', fit], ['In the plugin', ALL.filter(a => a.kind === 'plugin')], ['Alternatives', ALL.filter(a => a.kind === 'alt' && !fit.includes(a))], ['Sheet extras', ALL.filter(a => a.kind === 'extra')]];
+    $('pickT').textContent = s.name;
+    $('pickB').innerHTML = groups.filter(g => g[1].length).map(([h, l]) => `<div class="og"><span class="lab">${h}</span><div class="ops">${l.map(opt).join('')}</div></div>`).join('');
+  };
+  const openPick = sid => { pickFor = sid; drawPick(); $('pick').showModal(); };
+  $('pickB').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const list = plan.anims[pickFor], at = list.indexOf(b.dataset.a);
+    if (at >= 0) list.splice(at, 1); else list.push(b.dataset.a);
+    b.setAttribute('aria-pressed', String(at < 0));
+    commit();
+  });
+  $('pickDone').addEventListener('click', () => $('pick').close());
+  $('pick').addEventListener('click', e => { if (e.target === $('pick')) $('pick').close(); });
+
+  // Library
+  let filt = 'all';
+  const usedIn = id => STATES.filter(s => plan.anims[s.id].includes(id)).map(s => s.name);
+  const drawLib = () => {
+    $('lib').innerHTML = ALL.filter(a => filt === 'all' || a.kind === filt).map(a => {
+      const u = usedIn(a.id);
+      const tag = a.kind === 'plugin' ? 'In the plugin' : a.kind === 'alt' ? a.tag.replace('Alt: ', 'For ') : 'Sheet extra';
+      return `<article class="it"><div class="pit">${spr(a)}</div>
+        <div class="meta"><div class="nm"><b>${a.name}</b><span>${tag}</span></div><p>${a.when}</p>
+        ${u.length ? `<span class="used">Used in: ${u.join(', ')}</span>` : ''}
+        <select data-to="${a.id}" aria-label="Add ${a.name} to a state"><option value="">Add to a state…</option>${STATES.filter(s => !plan.anims[s.id].includes(a.id)).map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select></div></article>`;
+    }).join('');
+  };
+  seg('filt', 'f', v => { filt = v; drawLib(); });
+  $('lib').addEventListener('change', e => {
+    const s = e.target.closest('[data-to]'); if (!s || !s.value) return;
+    plan.anims[s.value].push(s.dataset.to); commit(); toast(`Added to ${SB[s.value].name}`, null);
+  });
+
+  // Undo, reset, copy
+  const snap = () => JSON.parse(JSON.stringify(plan));
+  const commit = () => { save(); drawRows(); drawLib(); };
+  let toastTimer;
+  const toast = (msg, before) => {
+    $('toastT').textContent = msg; $('undo').hidden = !before; $('toast').hidden = false;
+    $('undo').onclick = () => { plan = before; commit(); $('toast').hidden = true; };
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => ($('toast').hidden = true), 6000);
+  };
+  $('reset').addEventListener('click', () => { const before = snap(); plan = fresh(); commit(); toast('Reset to the agreed plan', before); });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(plan, null, 2)); toast('Copied the plan as JSON', null); }
+    catch { toast('Copy was blocked by the browser', null); }
+  });
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; $('play').textContent = 'Play'; document.body.classList.add('still'); }
+  drawRows(); drawLib(); paint();
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

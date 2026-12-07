@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clawd State Planner</title>
+<meta name="claude:search" content="A planner for Clawd, the pixel mascot of the clawd-watch plugin. A table lists every state the plugin switches between, each filled with a starting animation; you add or remove alternative animations per state, several per state, and a live preview plays a simulated wait showing the full card and the slim line's orbit mark. Clean, minimal layout with a timeline scrubber and an animation library.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* VOICE work tool, quiet and exact
+   IDEA the plugin's own band, played on a test bench, with the state table as its wiring sheet
+   PICTURE the live band (full card and slim line) driven by a wait timeline
+   COLOUR white or near-black ground, ink, one clay accent from Clawd
+   TYPE Silkscreen for the title only + IBM Plex Sans
+   LAYOUT preview and controls across the top, timeline under them, table, then library; stacks below 720px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131313);--ink:light-dark(#1b1b1b,#ececec);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e6e6e6,#2a2a2a);--soft:light-dark(#f6f5f3,#1b1b1b);--stage:light-dark(#efedea,#202020);--clay:#D97757;--clayt:light-dark(#fbefe9,#2a1d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:36px max(16px,4vw) 64px;display:grid;gap:40px}
+h1{font:400 clamp(26px,4vw,36px)/1.05 Silkscreen,"Courier New",monospace;margin:0;color:var(--clay)}
+h2{font-size:18px;font-weight:600;margin:0}
+p{margin:0}
+.mut{color:var(--mut)}
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.head p{max-width:62ch;margin-top:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:500 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 14px;cursor:pointer}
+select{padding-right:8px}
+button:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pri{background:var(--clay);border-color:var(--clay);color:#fff}
+.pri:hover{background:#c96a4b}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:34px;padding:0 11px;font-size:13px}
+/* preview */
+.bench{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.views{display:grid;gap:12px}
+.cap{font-size:13px;color:var(--mut);margin-bottom:6px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;border:1px solid var(--line);border-radius:12px;padding:14px 18px 14px 14px}
+.pit{width:168px;height:116px;border-radius:8px;background:var(--stage);display:grid;place-items:center;overflow:hidden}
+.pit svg{height:100px;width:auto;max-width:100%;display:block}
+.txt{display:grid;gap:4px}
+.txt b{font-weight:500;overflow-wrap:anywhere}
+.txt span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.slim{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px}
+.slim .mk{width:32px;height:22px;flex:none}
+.slim .mk svg{width:32px;height:22px;display:block}
+.slim .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slim .e{color:var(--mut);font-variant-numeric:tabular-nums}
+.now{font-size:13px;color:var(--mut)}
+.now b{color:var(--ink);font-weight:500}
+.ctl{display:grid;gap:16px}
+.row{display:grid;gap:6px}
+.lab{font-size:13px;color:var(--mut)}
+.play{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* timeline */
+.tl{display:grid;gap:6px}
+.bar{position:relative;display:flex;height:34px;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--soft)}
+.bar i{display:block;height:100%;border-right:1px solid var(--bg);background:var(--stage)}
+.bar i.on{background:var(--clay)}
+.bar i.k-open{background:color-mix(in srgb,var(--stage),var(--ink) 8%)}
+.bar i.k-break{background:color-mix(in srgb,var(--stage),var(--ink) 4%)}
+.bar i.k-long{background:color-mix(in srgb,var(--stage),var(--ink) 14%)}
+.bar i.k-sleep{background:color-mix(in srgb,var(--stage),var(--ink) 22%)}
+.bar i.on{background:var(--clay)!important}
+.head-line{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+.ticks{position:relative;height:16px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}
+/* table */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-top:1px solid var(--line)}
+thead th{border-top:0;font-size:13px;font-weight:500;color:var(--mut)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr.cur{background:var(--clayt)}
+td.st{width:30%}
+td.st b{display:block;font-weight:500}
+td.st small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 4px 4px 6px;font-size:13px}
+.chip.alt{border-style:dashed}
+.chip .sp{width:44px;height:30px;display:grid;place-items:center;background:var(--stage);border-radius:6px;overflow:hidden}
+.chip .sp svg{height:28px;width:auto;max-width:44px}
+.mkc{display:flex;align-items:center;gap:8px}
+.mkc .mk{width:32px;height:22px;flex:none}
+.mkc .mk svg{width:32px;height:22px;display:block}
+.mkc select{min-height:34px;font-size:13px}
+.chip button{min-height:28px;width:28px;padding:0;border:0;border-radius:6px;color:var(--mut);font-size:16px}
+.add{min-height:38px;font-size:13px;color:var(--mut);border-style:dashed}
+.empty{font-size:13px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);max-width:80ch}
+/* library */
+.lhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.it{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.it .pit{width:100%;height:120px;border-radius:0;position:relative}
+.it .pit svg{height:96px}
+.it .meta{padding:10px 12px 12px;display:grid;gap:6px;align-content:start}
+.it .nm{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.it .nm b{font-weight:500}
+.it .nm span{font-size:12px;color:var(--mut);white-space:nowrap}
+.it p{font-size:13px;color:var(--mut)}
+.it .used{font-size:12px;color:var(--clay)}
+.it select{font-size:13px;min-height:34px;width:100%}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;width:min(720px,calc(100vw - 32px));max-height:min(80vh,760px)}
+dialog::backdrop{background:rgb(0 0 0/.35)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.db{padding:14px 18px 18px;display:grid;gap:16px}
+.og{display:grid;gap:8px}
+.ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.op{display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;padding:6px 8px;font-size:13px;font-weight:400}
+.op .sp{width:44px;height:30px;flex:none;display:grid;place-items:center;background:var(--stage);border-radius:6px;overflow:hidden}
+.op .sp svg{height:28px;width:auto;max-width:44px}
+.op[aria-pressed=true]{background:var(--clayt);color:var(--ink);border-color:var(--clay)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px}
+.toast[hidden],.toast button[hidden]{display:none}
+.toast button{min-height:30px;background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg),transparent 60%)}
+body.still svg *{animation-play-state:paused!important}
+@media(max-width:720px){.bench{grid-template-columns:minmax(0,1fr)}td.st{width:auto}.pit{width:128px;height:96px}.pit svg{height:80px}}
+@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}.card .pit{width:100%}thead{display:none}tbody tr{display:grid}td{border-top:0;padding:6px 14px}td.st{padding-top:14px}tbody tr+tr{border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<script>
+  // If the page's script fails, say so on the page instead of leaving it blank.
+  addEventListener('error', e => {
+    const p = document.getElementById('oops') || document.body.insertBefore(Object.assign(document.createElement('p'), { id: 'oops' }), document.body.firstChild);
+    p.style.cssText = 'margin:0;padding:10px 16px;background:#E5484D;color:#fff;font:14px system-ui';
+    p.textContent = `The planner hit an error: ${e.message} (line ${e.lineno}). Try reloading; if it stays, send this line to Claude.`;
+  });
+</script>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Clawd state planner</h1>
+      <p class="mut">Every state clawd-watch switches between, starting from the agreed lineup: the plugin's animations plus the chosen alternatives, no hop, the wave played three times and no idle breaks. Add alternatives to a state, more than one if you like, and watch a wait play through on the band and on the slim line.</p>
+    </div>
+    <div class="acts">
+      <button type="button" id="copy">Copy as JSON</button>
+      <button type="button" id="reset">Reset to agreed plan</button>
+    </div>
+  </header>
+
+  <section class="bench" aria-label="Preview">
+    <div class="views">
+      <div>
+        <div class="cap">Full card</div>
+        <div class="card"><div class="pit" id="pv"></div><div class="txt"><b id="pvText"></b><span id="pvTime"></span></div></div>
+      </div>
+      <div>
+        <div class="cap">Slim line</div>
+        <div class="slim"><span class="mk" id="mk"></span><span class="t" id="mkText"></span><span class="e" id="mkTime"></span><span class="mut" aria-hidden="true">︽</span></div>
+      </div>
+      <p class="now" id="now"></p>
+    </div>
+    <div class="ctl">
+      <div class="row"><span class="lab" id="taskL">Task Claude waits on</span><div class="seg" id="tasks" role="group" aria-labelledby="taskL"></div></div>
+      <div class="row"><span class="lab" id="rollL">States with several animations pick one at random</span><div class="play">
+        <button type="button" id="roll" aria-describedby="rollL">New wait, new picks</button></div></div>
+      <div class="row"><span class="lab" id="spdL">Wait clock</span><div class="play">
+        <button type="button" class="pri" id="play">Pause</button>
+        <div class="seg" id="spds" role="group" aria-labelledby="spdL"><button type="button" data-s="1">1×</button><button type="button" data-s="5" aria-pressed="true">5×</button><button type="button" data-s="20">20×</button></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="tl" aria-label="Timeline of one wait">
+    <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Time into the wait" aria-valuemin="0" aria-valuemax="240"></div>
+    <div class="ticks" id="ticks"></div>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <h2>States</h2>
+    <div class="tw"><table>
+      <thead><tr><th>State</th><th>Animations, one picked at random</th><th>Slim line</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="note">Click a row to jump the preview there. Dashed chips are not in the plugin yet. A break with no animation is skipped, so the task's own animation keeps playing. The slim line shows one of two orbit marks, chosen per phase; the opener and breaks keep the mark of the phase they interrupt. A state with several animations picks one at random when the wait starts and keeps it until the state ends, so only one shows at a time. Breaks pick again each time they come round. Use "New wait, new picks" to roll again. Drawings come from the animation sheet, and switches cut straight across here, without the plugin's exits and entrances.</p>
+  </section>
+
+  <section style="display:grid;gap:14px">
+    <div class="lhead"><h2>All animations</h2>
+      <div class="seg" id="filt" role="group" aria-label="Show"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="plugin">In the plugin</button><button type="button" data-f="alt">Alternatives</button><button type="button" data-f="extra">Sheet extras</button></div>
+    </div>
+    <div class="grid" id="lib"></div>
+  </section>
+</div>
+
+<dialog id="pick" aria-labelledby="pickT">
+  <div class="dh"><b id="pickT"></b><button type="button" id="pickDone">Done</button></div>
+  <div class="db" id="pickB"></div>
+</dialog>
+<div class="toast" id="toast" hidden><span id="toastT"></span><button type="button" id="undo">Undo</button></div>
+
+<script>
+window.CLAWD = (() => {
+  const CLAY = '#D97757', LIGHT = '#EE9C80', SHADE = '#C06243', DARK = '#B45A3C', INK = '#1F1E1D';
+  const PAPER = '#F6F2EC', BLUE = '#8CCFF0', RED = '#E5484D', DUST = '#BDB6AE';
+  const d = s => `calc(${s}s / var(--speed, 1))`;
+  const r = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`;
+
+  // Clawd: 14 x 8 body at (9, 10) in a 32 x 22 frame, feet on y = 18.
+  // Nested groups let several motions stack: mover (across), flip (facing),
+  // jumper (up), squash (stretch), tilt (lean or spin), each limb and eye on its own.
+  // Legs sit inside tilt so they lean with the body. Each leg is drawn whole as one closed polygon
+  // per pose, with a half-pixel subtle 3D bevel down its left edge — the same shading on every leg.
+  // Crab scuttle poses (.lw0..lw8) tuck 0.5px up behind the body's belly so no hip seam can open at
+  // any size or tilt, and keep at least a 1px gap between adjacent legs on every frame so they never
+  // merge at small sizes. Standing (.ls) stays 2px tall at y = 16..18 for all other animations.
+  // Each pose lists the x offset of each 0.5px row from y = 16 (adjacent rows step by at most 0.5px):
+  // 3-4 rows lifted off the ground, 4 rows braced (body at 0 -> feet on y = 18), 5 rows planted on
+  // low drive (body at -0.5px -> feet on y = 18), 6 rows planted on scurry pop (body at -1px -> y = 18).
+  const POSES = {
+    stand: [0, 0, 0, 0],
+    // Right-going sideways crab scuttle: leading right legs (l3, l4) reach and pull,
+    // trailing left legs (l1, l2) plant and push, alternating {l1, l3} vs {l2, l4}.
+    r1Drive: [0, -0.5, -0.5, -0.5, -0.5],
+    r1Push:  [0, -0.5, -1, -1.5, -2, -2],
+    r1Lift:  [0, -0.5, -1],
+    r1Tuck:  [0, -0.5, -0.5],
+    r2Lift:  [0, 0, -0.5],
+    r2Tuck:  [0, 0, 0.5],
+    r2Drive: [0, 0, 0, 0, 0],
+    r2Push:  [0, 0, -0.5, -0.5, -1, -1],
+    r3Grab:  [0, 0, 0.5, 1, 1],
+    r3Pull:  [0, 0, 0, 0, -0.5, -0.5],
+    r3Lift:  [0, 0, 0.5],
+    r3Reach: [0, 0, 0.5, 1],
+    r4Lift:  [0, 0.5, 1],
+    r4Reach: [0, 0.5, 1, 1.5],
+    r4Grab:  [0, 0.5, 1, 1.5, 2],
+    r4Pull:  [0, 0.5, 1, 1, 0.5, 0.5],
+    // Wide 4-foot crab brace for anticipation coils and brake settles (body at 0 -> y = 18).
+    braceOutL: [0, -0.5, -1, -1],
+    braceInL:  [0, 0, -0.5, -0.5],
+    braceInR:  [0, 0, 0.5, 0.5],
+    braceOutR: [0, 0.5, 1, 1],
+  };
+  // 9 walking poses per leg: lw0..lw3 scuttle right, lw4..lw7 scuttle left, lw8 wide brace.
+  // Left-going poses mirror the right-going ones geometrically, while legPose() keeps the same
+  // left-edge 0.5px bevel on every leg so lighting never flips when Clawd reverses direction.
+  const R_CYCLE = {
+    l1: ['r1Drive', 'r1Push', 'r1Lift', 'r1Tuck'],
+    l2: ['r2Lift', 'r2Tuck', 'r2Drive', 'r2Push'],
+    l3: ['r3Grab', 'r3Pull', 'r3Lift', 'r3Reach'],
+    l4: ['r4Lift', 'r4Reach', 'r4Grab', 'r4Pull'],
+  };
+  const BRACE = { l1: 'braceOutL', l2: 'braceInL', l3: 'braceInR', l4: 'braceOutR' };
+  const MIRROR = { l1: 'l4', l2: 'l3', l3: 'l2', l4: 'l1' };
+  const neg = a => a.map(v => -v);
+  const SCUTTLE = Object.fromEntries(Object.keys(R_CYCLE).map(cls => [
+    cls,
+    [
+      ...R_CYCLE[cls].map(k => POSES[k]),
+      ...R_CYCLE[MIRROR[cls]].map(k => neg(POSES[k])),
+      POSES[BRACE[cls]],
+    ],
+  ]));
+  const LEGROLES = [['l1', 12], ['l2', 14], ['l3', 17], ['l4', 19]];
+  // One closed outline from a pose's rows: equal-offset rows merge, and consecutive rows that
+  // still overlap join in one polygon; only corner-touching bevel squares split into subpaths.
+  // Walking poses pass y0 = 15.5 so the hip overlaps 0.5px under the opaque belly strip.
+  const legPath = (x, rows, w, y0 = 16) => {
+    const spans = [];
+    for (let k = 0; k < rows.length; k++) {
+      const dx = rows[k], top = k === 0 ? y0 : 16 + k * 0.5, bot = 16 + (k + 1) * 0.5;
+      const prev = spans[spans.length - 1];
+      if (prev && prev[0] === dx) prev[2] = bot;
+      else spans.push([dx, top, bot]);
+    }
+    const out = [];
+    for (let i = 0; i < spans.length;) {
+      let j = i + 1;
+      while (j < spans.length && Math.abs(spans[j][0] - spans[j - 1][0]) < w) j++;
+      const grp = spans.slice(i, j);
+      let p = `M${x + grp[0][0]} ${grp[0][1]}`;
+      for (const [dx, , bot] of grp) p += `H${x + dx + w}V${bot}`;
+      for (let k = grp.length - 1; k >= 0; k--) p += `H${x + grp[k][0]}V${grp[k][1]}`;
+      out.push(p + 'Z');
+      i = j;
+    }
+    return out.join('');
+  };
+  // Full clay leg underneath, subtle 3D bevel on top, so shading can never open a seam either.
+  const legPose = (x, rows, y0 = 16) => `<path d="${legPath(x, rows, 1, y0)}" fill="${CLAY}"/><path d="${legPath(x, rows, 0.5, y0)}" fill="${SHADE}"/>`;
+  const EYES = [13, 18];
+  const sprite = ({ fx = '', front = '', over = '', walk = false } = {}) => `
+    <g class="mover"><g class="flip">
+      <g class="shadowg">${r(11, 18, 10, 1, '#000', ' opacity=".22"')}</g>
+      ${fx}
+      <g class="jumper">
+        <g class="squash"><g class="tilt">
+          <g class="legs">${LEGROLES.map(([cls, x]) => `<g class="leg ${cls}"><g class="ls">${legPose(x, POSES.stand)}</g>${
+            walk ? SCUTTLE[cls].map((rows, f) => `<g class="lw lw${f}">${legPose(x, rows, 15.5)}</g>`).join('') : ''}</g>`).join('')}</g>
+          ${r(11, 10, 10, 6, CLAY)}${r(11, 10, 10, 1, LIGHT)}${r(12, 11, 1, 1, LIGHT)}${r(11, 15, 10, 1, DARK)}
+          <g class="armL">${r(9, 13, 2, 2, CLAY)}${r(9, 14, 2, 1, DARK)}</g>
+          <g class="armR">${r(21, 13, 2, 2, CLAY)}${r(21, 14, 2, 1, DARK)}</g>
+          <g class="face"><g class="look">
+            <g class="eyes-n"><g class="blink">${EYES.map(x => r(x, 12, 1, 2, INK)).join('')}</g></g>
+            <g class="eyes-h">${EYES.map(x => r(x - 1, 13, 1, 1, INK) + r(x, 12, 1, 1, INK) + r(x + 1, 13, 1, 1, INK)).join('')}</g>
+            <g class="eyes-c">${r(12, 13, 2, 1, INK)}${r(18, 13, 2, 1, INK)}</g>
+            <g class="eyes-w">${r(12, 12, 2, 2, INK)}${r(18, 12, 2, 2, INK)}${r(12, 12, 1, 1, '#FFF')}${r(18, 12, 1, 1, '#FFF')}</g>
+            <g class="eyes-s">${r(12, 13, 2, 1, INK)}</g>
+          </g></g>
+          ${front}
+        </g></g>
+      </g>
+      ${over}
+    </g></g>`;
+
+  const base = `$ *{transform-box:fill-box}
+    $ .squash,$ .tilt,$ .jumper{transform-origin:50% 100%}
+    $ .leg{transform-origin:50% 0%} $ .leg .lw{display:none}
+    $ .blink,$ .look,$ .flip,$ .shadowg,$ .fxc{transform-origin:50% 50%}
+    $ .armL{transform-origin:100% 50%} $ .armR{transform-origin:0% 50%}
+    $ .eyes-h,$ .eyes-c,$ .eyes-w,$ .eyes-s{opacity:0}`;
+
+  const blink = (id, s = 4) => `$ .blink{animation:${id}-bk ${d(s)} infinite}
+    @keyframes ${id}-bk{0%,90%,97%,100%{transform:scaleY(1)}93.5%{transform:scaleY(.1)}}`;
+  const eyes = mode => `$ .eyes-n{opacity:0} $ .eyes-${mode}{opacity:1}`;
+
+  const z = (x, y, s, cls) => s === 3
+    ? `<g class="${cls}">${r(x, y, 3, 1, CLAY)}${r(x + 1, y + 1, 1, 1, CLAY)}${r(x, y + 2, 3, 1, CLAY)}</g>`
+    : `<g class="${cls}">${r(x, y, 4, 1, CLAY)}${r(x + 2, y + 1, 1, 1, CLAY)}${r(x + 1, y + 2, 1, 1, CLAY)}${r(x, y + 3, 4, 1, CLAY)}</g>`;
+  const note = (x, y, cls, style, c = CLAY) => `<g class="${cls}" style="${style}">${r(x + 1, y, 1, 4, c)}${r(x + 2, y, 1, 1, c)}${r(x + 3, y + 1, 1, 1, c)}${r(x, y + 3, 2, 2, c)}</g>`;
+  const sparkle = (x, y, cls) => `<g class="${cls}">${r(x, y - 2, 1, 5, '#F2C14E')}${r(x - 2, y, 5, 1, '#F2C14E')}</g>`;
+  const puff = (x, y, cls, style = '') => `<g class="${cls}" style="${style}">${r(x, y, 2, 1, DUST)}${r(x + 0.5, y - 1, 1, 1, DUST)}</g>`;
+
+  const LAPTOP = `<g class="laptop">${r(11, 14, 10, 3, '#8A939C')}${r(11, 14, 10, 1, '#A9B2BA')}${r(15, 15, 2, 1, '#D5DCE2', ' class="logo"')}${r(8, 17, 16, 1, '#6B747D')}${r(8, 17, 16, 1, '#000', ' opacity=".15"')}</g>`;
+
+  const GLOW = r(11, 10, 10, 4, BLUE, ' class="glow" opacity="0"');
+  const glow = id => `$ .glow{animation:${id}-gw ${d(1.1)} steps(2) infinite}
+    @keyframes ${id}-gw{0%{opacity:.12}50%{opacity:.24}100%{opacity:.16}}`;
+
+  // Limb cycles with in-between poses, so a foot or a hand never just flips between two frames.
+  // TAP: a foot tap. The weight shifts, the foot lifts, hangs, slaps down and settles.
+  const TAP = '0%,100%{transform:scaleY(1)}15%{transform:scaleY(.75)}32%,50%{transform:scaleY(.5)}64%{transform:scaleY(1.12)}78%{transform:scaleY(.92)}90%{transform:scaleY(1)}';
+  // PRESS: a hand pressing down on something (a key): wind up, strike, hold, release.
+  const PRESS = (dx, dy) => `0%,100%{transform:translate(0,0)}25%{transform:translate(${dx / 2}px,${-dy / 2}px)}50%{transform:translate(${dx}px,${dy}px)}65%{transform:translate(${dx}px,${dy * 1.2}px)}82%{transform:translate(${dx / 2}px,${dy * 0.3}px)}`;
+
+  // Scuttle timeline helpers: every beat is authored in milliseconds on a single master duration
+  // so legs, body bob, travel, squash, tilt, claws, eyes, shadow and dust all hit together and scale
+  // cleanly with --speed. Segments: { brace: ms }, { stand: ms }, or { dir: 'R'|'L', cycles, holds }.
+  const fmtPct = n => `${+n.toFixed(3)}%`;
+  const msKf = (dur, frames) => frames.map(([t, body]) =>
+    `${(Array.isArray(t) ? t : [t]).map(ms => fmtPct(ms / dur * 100)).join(',')}{${body}}`
+  ).join('');
+  const buildScuttle = seq => {
+    const spans = [];
+    let t = 0;
+    for (const seg of seq) {
+      if (seg.stand) { spans.push([t, t + seg.stand, -1]); t += seg.stand; }
+      else if (seg.brace) { spans.push([t, t + seg.brace, 8]); t += seg.brace; }
+      else {
+        const baseIdx = seg.dir === 'L' ? 4 : 0;
+        for (let c = 0; c < seg.cycles; c++) {
+          for (let f = 0; f < 4; f++) {
+            const h = seg.holds[f];
+            spans.push([t, t + h, baseIdx + f]);
+            t += h;
+          }
+        }
+      }
+    }
+    return { dur: t, spans };
+  };
+  const scuttleCss = (id, { dur, spans }) => {
+    const pct = ms => fmtPct(ms / dur * 100);
+    const byPose = new Map();
+    for (const [t0, t1, p] of spans) {
+      if (!byPose.has(p)) byPose.set(p, []);
+      const list = byPose.get(p);
+      const prev = list[list.length - 1];
+      if (prev && prev[1] === t0) prev[1] = t1; else list.push([t0, t1]);
+    }
+    const kf = (name, ranges) => {
+      const hi = new Set(), lo = new Set();
+      const atZero = ranges.some(([a]) => a === 0);
+      (atZero ? hi : lo).add('0%');
+      (atZero ? hi : lo).add('100%');
+      for (const [a, b] of ranges) {
+        hi.add(pct(a));
+        if (b < dur) lo.add(pct(b));
+      }
+      const loList = [...lo].filter(k => !hi.has(k));
+      return `@keyframes ${name}{${[...hi].join(',')}{opacity:1}${loList.length ? `${loList.join(',')}{opacity:0}` : ''}}`;
+    };
+    const rules = [`$ .leg .lw{display:inline;opacity:0}`];
+    if (!byPose.has(-1)) rules.push(`$ .leg .ls{opacity:0}`);
+    for (const [p, ranges] of byPose) {
+      const cls = p === -1 ? 'ls' : `lw${p}`;
+      rules.push(`$ .leg .${cls}{animation:${id}-${cls} ${d(dur / 1000)} steps(1) infinite} ${kf(`${id}-${cls}`, ranges)}`);
+    }
+    return rules.join('\n');
+  };
+  // Step keyframes derived directly from a scuttle track so bob, shadow and tucked arms lock to every leg swap.
+  const scuttleStep = ({ dur, spans }, valFor) => {
+    const pct = ms => fmtPct(ms / dur * 100);
+    const groups = new Map();
+    const add = (p, v) => {
+      if (!groups.has(v)) groups.set(v, []);
+      groups.get(v).push(p);
+    };
+    const firstV = valFor(spans[0][2]);
+    let prevV = null;
+    for (const [t0, , p] of spans) {
+      const v = valFor(p);
+      if (v !== prevV) { add(pct(t0), v); prevV = v; }
+    }
+    add('100%', firstV);
+    return [...groups].map(([v, ps]) => `${ps.join(',')}{${v}}`).join('');
+  };
+  const scuttleBob = track => scuttleStep(track, p => {
+    const y = p < 0 || p === 8 ? 0 : (p % 2 === 0 ? -0.5 : -1);
+    return `transform:translateY(${y ? `${y}px` : 0})`;
+  });
+  const scuttleShadow = track => scuttleStep(track, p => {
+    const s = p === 8 ? 1.08 : p < 0 ? 1 : (p % 2 === 0 ? 1.04 : 0.92);
+    return `transform:scaleX(${s})`;
+  });
+  // Directional dust bursts that fire only on takeoff, drive and brake beats.
+  const dustKf = (dur, bursts, dx) => {
+    const pts = [[0, 'opacity:0;transform:translate(0,0) scale(.5)']];
+    for (const [t0, len] of bursts) {
+      if (t0 > 5) pts.push([t0 - 5, 'opacity:0;transform:translate(0,0) scale(.5)']);
+      pts.push([t0, 'opacity:.9;transform:translate(0,0) scale(.6);animation-timing-function:ease-out']);
+      pts.push([t0 + len, `opacity:0;transform:translate(${dx}px,-1px) scale(1.35)`]);
+    }
+    pts.push([dur, 'opacity:0;transform:translate(0,0) scale(.5)']);
+    return msKf(dur, pts);
+  };
+
+  // Master crab-scuttle tracks (holds in ms):
+  // Working (4800ms): two brisk right bursts (85/65ms holds) with a center check, then one faster 5-cycle dash left (80/60ms).
+  const WORK_TRACK = buildScuttle([
+    { brace: 140 },
+    { dir: 'R', cycles: 2, holds: [85, 65, 85, 65] },
+    { brace: 120 },
+    { stand: 160 },
+    { brace: 80 },
+    { dir: 'R', cycles: 2, holds: [85, 65, 85, 65] },
+    { brace: 130 },
+    { stand: 580 },
+    { brace: 140 },
+    { dir: 'L', cycles: 5, holds: [80, 60, 80, 60] },
+    { brace: 140 },
+    { stand: 710 },
+  ]);
+  // Strolling (8400ms): calm unhurried amble (145/115ms) decelerating into stops (165/125ms), with a mid-pace hesitation and a long pondering pause.
+  const STROLL_TRACK = buildScuttle([
+    { brace: 180 },
+    { dir: 'R', cycles: 3, holds: [145, 115, 145, 115] },
+    { brace: 140 },
+    { stand: 280 },
+    { brace: 100 },
+    { dir: 'R', cycles: 2, holds: [165, 125, 165, 125] },
+    { brace: 160 },
+    { stand: 1100 },
+    { brace: 180 },
+    { dir: 'L', cycles: 4, holds: [145, 115, 145, 115] },
+    { dir: 'L', cycles: 1, holds: [165, 125, 165, 125] },
+    { brace: 160 },
+    { stand: 720 },
+  ]);
+  // Searching (5000ms): curious 3-cycle scuttle right (90/70ms), stop and inspect through the glass, then a snappier 3-cycle scuttle back (85/65ms).
+  const SEARCH_TRACK = buildScuttle([
+    { brace: 140 },
+    { dir: 'R', cycles: 3, holds: [90, 70, 90, 70] },
+    { brace: 140 },
+    { stand: 1980 },
+    { brace: 120 },
+    { dir: 'L', cycles: 3, holds: [85, 65, 85, 65] },
+    { brace: 140 },
+    { stand: 620 },
+  ]);
+
+  const ANIMS = [
+    {
+      id: 'idle', name: 'Idle', when: 'Nothing is running. Clawd breathes, blinks, glances around and scratches its head.',
+      sprite: {
+        fx: `<g class="itch">${r(21, 7, 1, 1, CLAY)}${r(23, 8, 1, 1, CLAY)}${r(22, 6, 1, 1, CLAY)}</g>`,
+      },
+      css: id => `${blink(id, 4)}
+        $ .squash{animation:${id}-br ${d(2.4)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(7)} infinite}
+        $ .tilt{animation:${id}-tl ${d(7)} ease-in-out infinite}
+        $ .armR{animation:${id}-sc ${d(7)} infinite}
+        $ .eyes-n{animation:${id}-en ${d(7)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(7)} steps(1) infinite}
+        $ .itch{opacity:0;animation:${id}-it ${d(7)} steps(1) infinite}
+        $ .l4{animation:${id}-tp ${d(7)} infinite}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(.98,1.05)}}
+        @keyframes ${id}-lk{0%,14%,40%,100%{transform:translateX(0)}18%,26%{transform:translateX(-1px)}30%,36%{transform:translate(1px,-1px)}}
+        @keyframes ${id}-tl{0%,50%,82%,100%{transform:rotate(0)}56%,76%{transform:rotate(-5deg)}}
+        @keyframes ${id}-sc{0%,50%,82%,100%{transform:translate(0,0)}56%,60%,64%,68%,72%,76%{transform:translate(-1px,-4px)}58%,62%,66%,70%,74%{transform:translate(-2px,-5px)}}
+        @keyframes ${id}-en{0%,57.9%{opacity:1}58%,75.9%{opacity:0}76%,100%{opacity:1}}
+        @keyframes ${id}-ec{0%,57.9%{opacity:0}58%,75.9%{opacity:1}76%,100%{opacity:0}}
+        @keyframes ${id}-it{0%,57.9%{opacity:0}58%,59.9%,62%,63.9%,66%,67.9%,70%,71.9%{opacity:1}60%,61.9%,64%,65.9%,68%,69.9%,72%,100%{opacity:0}}
+        @keyframes ${id}-tp{0%,82%,96%,100%{transform:scaleY(1)}84%,90%{transform:scaleY(.6)}86%,92%{transform:scaleY(1.12)}88%,94%{transform:scaleY(.95)}}`,
+    },
+    {
+      id: 'listening', name: 'Listening', tag: 'In clawd-watch', when: 'Claude has gone quiet while background work runs. Headphones on, bopping along to music until it finishes.',
+      sprite: {
+        fx: note(23, 3, 'mn m0', '--dx:3px') + note(5, 5, 'mn m1', '--dx:-3px', '#4FB3A9') + note(25, 6, 'mn m2', '--dx:2px', '#8E7CC3'),
+        front: `<g class="headset">${r(12, 8, 8, 1, '#3B4148')}${r(11, 9, 1, 1, '#3B4148')}${r(20, 9, 1, 1, '#3B4148')}
+          ${r(10, 10, 2, 3, '#2A2E33')}${r(20, 10, 2, 3, '#2A2E33')}${r(10, 10, 2, 1, '#545C65')}${r(20, 10, 2, 1, '#545C65')}</g>`,
+      },
+      css: id => `${eyes('c')}
+        $ .tilt{transform-origin:50% 100%;animation:${id}-hb ${d(1)} ease-in-out infinite}
+        $ .jumper{animation:${id}-bp ${d(0.5)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(0.5)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(1)} ease-in-out infinite}
+        $ .armL{animation:${id}-ear ${d(4)} ease-in-out infinite}
+        $ .armR{animation:${id}-tap ${d(0.5)} ease-in-out infinite}
+        $ .l4{animation:${id}-ft ${d(0.5)} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${d(0.5)} ease-in-out infinite}
+        $ .eyes-c{animation:${id}-ec ${d(4)} steps(1) infinite} $ .eyes-h{animation:${id}-eh ${d(4)} steps(1) infinite}
+        $ .mn{opacity:0;animation:${id}-mn ${d(2.4)} ease-out infinite} $ .m1{animation-delay:${d(0.8)}} $ .m2{animation-delay:${d(1.6)}}
+        @keyframes ${id}-hb{0%{transform:rotate(0);animation-timing-function:ease-out}25%{transform:rotate(-7deg);animation-timing-function:ease-in-out}75%{transform:rotate(7deg);animation-timing-function:ease-in}100%{transform:rotate(0)}}
+        @keyframes ${id}-bp{0%,30%,100%{transform:translateY(0)}60%{transform:translateY(-1px)}}
+        @keyframes ${id}-sq{0%,100%{transform:scale(1,1)}20%{transform:scale(1.04,.94)}60%{transform:scale(.98,1.04)}}
+        @keyframes ${id}-lk{0%,100%{transform:translateY(0)}50%{transform:translateY(1px)}}
+        @keyframes ${id}-ear{0%,55%,85%,100%{transform:translate(0,0)}62%,78%{transform:translate(1px,-3px)}}
+        @keyframes ${id}-tap{0%,100%{transform:translateY(0)}30%{transform:translateY(-1px)}45%{transform:translateY(-1.2px)}70%{transform:translateY(.3px)}85%{transform:translateY(0)}}
+        @keyframes ${id}-ft{${TAP}}
+        @keyframes ${id}-sh{0%,30%,100%{transform:scaleX(1)}60%{transform:scaleX(.9)}}
+        @keyframes ${id}-ec{0%,59.9%,80%,100%{opacity:1}60%,79.9%{opacity:0}}
+        @keyframes ${id}-eh{0%,59.9%,80%,100%{opacity:0}60%,79.9%{opacity:1}}
+        @keyframes ${id}-mn{0%{opacity:0;transform:translate(0,3px) rotate(0)}15%{opacity:1}50%{transform:translate(var(--dx),-2px) rotate(-10deg)}80%{opacity:1}100%{opacity:0;transform:translate(0,-6px) rotate(10deg)}}`,
+    },
+    {
+      id: 'thinking', name: 'Thinking', when: 'The model is reasoning before it answers.',
+      sprite: {
+        fx: `${r(23, 8, 1, 1, PAPER, ' class="t0"')}${r(24, 6, 2, 1, PAPER, ' class="t1"')}
+          <g class="cloud">${r(26, 0, 5, 1, PAPER)}${r(25, 1, 7, 3, PAPER)}${r(26, 4, 5, 1, PAPER)}
+          ${[26, 28, 30].map((x, i) => r(x, 2, 1, 1, INK, ` class="cd c${i}"`)).join('')}</g>`,
+      },
+      css: id => `${blink(id, 3.4)}
+        $ .jumper{animation:${id}-bob ${d(1.6)} ease-in-out infinite}
+        $ .look{transform:translate(1px,-1px)}
+        $ .tilt{animation:${id}-tl ${d(4.8)} ease-in-out infinite}
+        $ .armR{animation:${id}-chin ${d(1.2)} ease-in-out infinite}
+        $ .t0{animation:${id}-a ${d(3.6)} infinite} $ .t1{animation:${id}-b ${d(3.6)} infinite}
+        $ .cloud{transform-origin:0% 100%;animation:${id}-c ${d(3.6)} infinite}
+        $ .cd{animation:${id}-d ${d(0.9)} infinite} $ .c1{animation-delay:${d(0.3)}} $ .c2{animation-delay:${d(0.6)}}
+        @keyframes ${id}-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-tl{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(5deg)}75%{transform:rotate(-2deg)}}
+        @keyframes ${id}-chin{0%,100%{transform:translate(-1px,-2px)}50%{transform:translate(-1px,-3px)}}
+        @keyframes ${id}-a{0%,6%{opacity:0}10%,90%{opacity:1}96%,100%{opacity:0}}
+        @keyframes ${id}-b{0%,16%{opacity:0}20%,90%{opacity:1}96%,100%{opacity:0}}
+        @keyframes ${id}-c{0%,26%{opacity:0;transform:scale(.4)}34%{opacity:1;transform:scale(1.12)}40%,90%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+        @keyframes ${id}-d{0%,100%{opacity:.25}33%{opacity:1}}`,
+    },
+    {
+      id: 'walking', name: 'Working', when: 'A tool is running: editing a file, running a command.',
+      sprite: { walk: true, fx: puff(9.5, 17, 'dust dL') + puff(20.5, 17, 'dust dR') },
+      css: id => {
+        const T = WORK_TRACK.dur, D = d(T / 1000);
+        return `${blink(id, 3.1)}
+        $ .mover{animation:${id}-mv ${D} infinite}
+        $ .look{animation:${id}-lk ${D} steps(1) infinite}
+        $ .jumper{animation:${id}-bb ${D} steps(1) infinite}
+        ${scuttleCss(id, WORK_TRACK)}
+        $ .armL{animation:${id}-al ${D} ease-in-out infinite}
+        $ .armR{animation:${id}-ar ${D} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${D} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${D} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${D} steps(1) infinite}
+        $ .dL{opacity:0;animation:${id}-dl ${D} infinite}
+        $ .dR{opacity:0;animation:${id}-dr ${D} infinite}
+        @keyframes ${id}-mv{${msKf(T, [
+          [[0, 140], 'transform:translateX(-7px);animation-timing-function:cubic-bezier(.2,.6,.3,1)'],
+          [740, 'transform:translateX(1.5px);animation-timing-function:ease-out'],
+          [[860, 1100], 'transform:translateX(1px);animation-timing-function:cubic-bezier(.2,.6,.3,1)'],
+          [1700, 'transform:translateX(7.5px);animation-timing-function:ease-out'],
+          [[1830, 2550], 'transform:translateX(7px);animation-timing-function:cubic-bezier(.22,.55,.25,1)'],
+          [3950, 'transform:translateX(-7.6px);animation-timing-function:ease-out'],
+          [[4090, 4800], 'transform:translateX(-7px)'],
+        ])}}
+        @keyframes ${id}-lk{${msKf(T, [
+          [[0, 1020, 4660, 4800], 'transform:translateX(1px)'],
+          [860, 'transform:translate(1px,-.5px)'],
+          [[1950, 4220], 'transform:translate(0,0)'],
+          [2280, 'transform:translateX(-1px)'],
+        ])}}
+        @keyframes ${id}-bb{${scuttleBob(WORK_TRACK)}}
+        @keyframes ${id}-sh{${scuttleShadow(WORK_TRACK)}}
+        @keyframes ${id}-tl{${msKf(T, [
+          [[0, 880, 1000, 1880, 2400, 4160, 4800], 'transform:rotate(0)'],
+          [90, 'transform:rotate(-3deg)'],
+          [[180, 710], 'transform:rotate(4deg)'],
+          [[775, 1065], 'transform:rotate(-2.5deg)'],
+          [[1140, 1670], 'transform:rotate(4.5deg)'],
+          [1760, 'transform:rotate(-3.5deg)'],
+          [2500, 'transform:rotate(3deg)'],
+          [[2600, 3920], 'transform:rotate(-5deg)'],
+          [4015, 'transform:rotate(4deg)'],
+        ])}}
+        @keyframes ${id}-sq{${msKf(T, [
+          [[0, 930, 1000, 1930, 2000, 2150, 2400, 4220, 4800], 'transform:scale(1,1)'],
+          [[90, 2500], 'transform:scale(1.07,.91)'],
+          [[160, 720, 1120, 1680], 'transform:scale(.99,1.02)'],
+          [780, 'transform:scale(1.07,.92)'],
+          [860, 'transform:scale(.98,1.03)'],
+          [1065, 'transform:scale(1.06,.93)'],
+          [1755, 'transform:scale(1.08,.91)'],
+          [1845, 'transform:scale(.97,1.04)'],
+          [2060, 'transform:scale(1.03,.96)'],
+          [[2580, 3920], 'transform:scale(.98,1.03)'],
+          [4010, 'transform:scale(1.09,.9)'],
+          [4110, 'transform:scale(.96,1.05)'],
+        ])}}
+        @keyframes ${id}-al{${msKf(T, [
+          [[0, 4140, 4360, 4580, 4800], 'transform:translate(0,0)'],
+          [[90, 860, 1000, 1065, 2500], 'transform:translate(0,-1.5px)'],
+          [[140, 440, 930, 1100, 1400, 2020, 2140, 2550, 2830, 3110, 3390, 3670, 3950], 'transform:translate(-.5px,-2.5px)'],
+          [[290, 590, 740, 1250, 1550, 1700, 2690, 2970, 3250, 3530, 3810], 'transform:translate(.5px,-1px)'],
+          [[1860, 1960, 2240, 2400], 'transform:translate(0,-.5px)'],
+          [2080, 'transform:translate(.5px,0)'],
+          [4450, 'transform:translate(-.5px,-1.5px)'],
+        ])}}
+        @keyframes ${id}-ar{${msKf(T, [
+          [[0, 4140, 4360, 4580, 4800], 'transform:translate(0,0)'],
+          [[90, 860, 1000, 1065, 2500], 'transform:translate(0,-1.5px)'],
+          [[140, 440, 1100, 1400, 2550, 2830, 3110, 3390, 3670, 3950], 'transform:translate(-.5px,-1px)'],
+          [[290, 590, 740, 930, 1250, 1550, 1700, 2080, 2190, 2690, 2970, 3250, 3530, 3810], 'transform:translate(.5px,-2.5px)'],
+          [[1860, 1960, 2240, 2400], 'transform:translate(0,-.5px)'],
+          [2020, 'transform:translate(-.5px,0)'],
+          [4490, 'transform:translate(.5px,-1.5px)'],
+        ])}}
+        @keyframes ${id}-dl{${dustKf(T, [[140, 320], [1100, 320], [3950, 340]], -2.5)}}
+        @keyframes ${id}-dr{${dustKf(T, [[1700, 320], [2550, 320], [3110, 320]], 2.5)}}`;
+      },
+    },
+    {
+      id: 'writing', name: 'Writing', when: 'Claude is streaming its reply: typing away at a laptop.',
+      sprite: {
+        fx: [[24, 'lt'], [27, 'sl'], [29, 'gt']].map(([x, k], i) => {
+          const g = k === 'lt' ? r(x + 1, 0, 1, 1, CLAY) + r(x, 1, 1, 1, CLAY) + r(x + 1, 2, 1, 1, CLAY)
+            : k === 'gt' ? r(x, 0, 1, 1, CLAY) + r(x + 1, 1, 1, 1, CLAY) + r(x, 2, 1, 1, CLAY)
+            : r(x + 1, 0, 1, 1, CLAY) + r(x + 1, 1, 1, 1, CLAY) + r(x, 2, 1, 1, CLAY);
+          return `<g class="code k${i}" transform="translate(0 11)">${g}</g>`;
+        }).join(''),
+        front: GLOW,
+        over: LAPTOP,
+      },
+      css: id => `${blink(id, 3.4)}
+        $ .armL{animation:${id}-ty ${d(0.22)} ease-in-out infinite} $ .armR{animation:${id}-ty2 ${d(0.22)} ease-in-out infinite;animation-delay:${d(0.11)}}
+        $ .jumper{animation:${id}-bn ${d(0.44)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(5)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(5)} ease-in-out infinite}
+        ${glow(id)}
+        $ .code{opacity:0;animation:${id}-cd ${d(1.8)} ease-out infinite} $ .k1{animation-delay:${d(0.6)}} $ .k2{animation-delay:${d(1.2)}}
+        @keyframes ${id}-ty{${PRESS(1, 1)}}
+        @keyframes ${id}-ty2{${PRESS(-1, 1)}}
+        @keyframes ${id}-bn{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5px)}}
+        @keyframes ${id}-lk{0%,68%,86%,100%{transform:translateY(0)}72%,82%{transform:translate(1px,-1px)}}
+        @keyframes ${id}-tl{0%,68%,86%,100%{transform:rotate(0)}72%,82%{transform:rotate(-3deg)}}
+        @keyframes ${id}-cd{0%{opacity:0;transform:translate(0,11px)}15%{opacity:1}80%{opacity:1;transform:translate(0,3px)}100%{opacity:0;transform:translate(0,1px)}}`,
+    },
+    {
+      id: 'stretch', name: 'Stretching', when: 'A break from writing: Clawd stays at the laptop, reaches both arms up, sways side to side and settles back in.',
+      sprite: { front: GLOW, over: LAPTOP },
+      css: id => `${blink(id, 4)}
+        ${glow(id)}
+        $ .armL{animation:${id}-al ${d(4)} ease-in-out infinite} $ .armR{animation:${id}-ar ${d(4)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(4)} ease-in-out infinite}
+        $ .jumper{animation:${id}-jp ${d(4)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(4)} ease-in-out infinite}
+        $ .eyes-n{animation:${id}-en ${d(4)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(4)} steps(1) infinite}
+        @keyframes ${id}-al{0%,8%,62%,100%{transform:translate(0,0)}22%,48%{transform:translate(1px,-4px)}35%{transform:translate(1px,-5px)}}
+        @keyframes ${id}-ar{0%,8%,62%,100%{transform:translate(0,0)}22%,48%{transform:translate(-1px,-4px)}35%{transform:translate(-1px,-5px)}}
+        @keyframes ${id}-sq{0%,8%,62%,100%{transform:scale(1,1)}22%,48%{transform:scale(.94,1.1)}35%{transform:scale(.92,1.13)}}
+        @keyframes ${id}-jp{0%,8%,62%,100%{transform:translateY(0)}22%,48%{transform:translateY(-1px)}}
+        @keyframes ${id}-tl{0%,60%,94%,100%{transform:rotate(0)}70%{transform:rotate(-6deg)}82%{transform:rotate(6deg)}}
+        @keyframes ${id}-en{0%,17.9%{opacity:1}18%,55.9%{opacity:0}56%,100%{opacity:1}}
+        @keyframes ${id}-ec{0%,17.9%{opacity:0}18%,55.9%{opacity:1}56%,100%{opacity:0}}`,
+    },
+    {
+      id: 'hop', name: 'Hopping', when: 'A request has gone out and Claude is waiting on the model.',
+      sprite: { fx: puff(9, 17, 'dust pl') + puff(21, 17, 'dust pr') },
+      css: id => `${blink(id, 2.8)}
+        $ .jumper{animation:${id}-j ${d(1.4)} infinite}
+        $ .squash{animation:${id}-sq ${d(1.4)} infinite}
+        $ .leg{animation:${id}-lg ${d(1.4)} infinite}
+        $ .armL,$ .armR{animation:${id}-ar ${d(1.4)} infinite}
+        $ .shadowg{animation:${id}-sh ${d(1.4)} infinite}
+        $ .dust{opacity:0;animation:${id}-ds ${d(1.4)} ease-out infinite} $ .pl{--dx:-3px} $ .pr{--dx:3px}
+        @keyframes ${id}-j{0%,15%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}42%{transform:translateY(-7px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}68%,100%{transform:translateY(0)}}
+        @keyframes ${id}-sq{0%{transform:scale(1,1)}12%{transform:scale(1.16,.8)}22%{transform:scale(.9,1.14)}42%,64%{transform:scale(1,1)}72%{transform:scale(1.18,.78)}84%{transform:scale(.97,1.04)}100%{transform:scale(1,1)}}
+        @keyframes ${id}-lg{0%,18%,70%,100%{transform:scaleY(1)}26%,62%{transform:scaleY(.5)}}
+        @keyframes ${id}-ar{0%,18%,68%,100%{transform:translateY(0)}30%,58%{transform:translateY(-2px)}}
+        @keyframes ${id}-sh{0%,15%,68%,100%{transform:scaleX(1);opacity:1}42%{transform:scaleX(.5);opacity:.45}}
+        @keyframes ${id}-ds{0%,68%{opacity:0;transform:translateX(0) scale(.5)}72%{opacity:.9}95%,100%{opacity:0;transform:translateX(var(--dx)) scale(1.4)}}`,
+    },
+    {
+      id: 'stroll', name: 'Strolling', wide: true, when: 'Volta: pacing back and forth with its hands clasped behind its back, eyes on the ground, deep in thought.',
+      sprite: {
+        walk: true,
+        fx: [0, 1, 2].map(i => r(18 + i * 2, 6, 1, 1, CLAY, ` class="hm h${i}"`)).join(''),
+      },
+      css: id => {
+        const T = STROLL_TRACK.dur, D = d(T / 1000);
+        return `${blink(id, 4.3)}
+        $ .mover{animation:${id}-mv ${D} infinite}
+        $ .jumper{animation:${id}-bb ${D} steps(1) infinite}
+        ${scuttleCss(id, STROLL_TRACK)}
+        $ .look{animation:${id}-lk ${D} steps(1) infinite}
+        $ .tilt{animation:${id}-tl ${D} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${D} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${D} steps(1) infinite}
+        $ .armL,$ .armR{animation:${id}-hb ${D} steps(1) infinite}
+        $ .hm{opacity:0;animation:${id}-hm ${D} steps(1) infinite} $ .h1{animation-name:${id}-hm1} $ .h2{animation-name:${id}-hm2}
+        @keyframes ${id}-mv{${msKf(T, [
+          [[0, 180], 'transform:translateX(-10px);animation-timing-function:ease-in-out'],
+          [1740, 'transform:translateX(2.2px);animation-timing-function:ease-out'],
+          [[1880, 2260], 'transform:translateX(2px);animation-timing-function:ease-in-out'],
+          [3420, 'transform:translateX(10.3px);animation-timing-function:ease-out'],
+          [[3580, 4860], 'transform:translateX(10px);animation-timing-function:cubic-bezier(.3,.05,.25,1)'],
+          [6940, 'transform:translateX(-7px);animation-timing-function:ease-out'],
+          [7520, 'transform:translateX(-10.3px);animation-timing-function:ease-out'],
+          [[7680, 8400], 'transform:translateX(-10px)'],
+        ])}}
+        @keyframes ${id}-bb{${scuttleBob(STROLL_TRACK)}}
+        @keyframes ${id}-sh{${scuttleShadow(STROLL_TRACK)}}
+        @keyframes ${id}-hb{${scuttleStep(STROLL_TRACK, p => {
+          const y = p < 0 ? 0.5 : (p === 8 || p % 2 === 0 ? 0.8 : 0.3);
+          return `transform:translateY(${y}px) scaleX(.5)`;
+        })}}
+        @keyframes ${id}-lk{${msKf(T, [
+          [[0, 2160, 8200, 8400], 'transform:translate(1px,1px)'],
+          [[1880, 3580, 7680], 'transform:translate(0,1px)'],
+          [3960, 'transform:translate(1px,-.5px)'],
+          [4500, 'transform:translate(-1px,1px)'],
+        ])}}
+        @keyframes ${id}-tl{${msKf(T, [
+          [[0, 1840, 2160, 7860, 8400], 'transform:rotate(0)'],
+          [120, 'transform:rotate(-1.5deg)'],
+          [[280, 1680], 'transform:rotate(3deg)'],
+          [[2360, 3360], 'transform:rotate(2.5deg)'],
+          [[3580, 4460], 'transform:rotate(-2deg)'],
+          [[4780, 7640], 'transform:rotate(1.5deg)'],
+          [[4980, 7440], 'transform:rotate(-3deg)'],
+        ])}}
+        @keyframes ${id}-sq{${msKf(T, [
+          [[0, 260, 1960, 2140, 2340, 3720, 4640, 4940, 7820, 8260, 8400], 'transform:scale(1,1)'],
+          [[110, 2210, 4790], 'transform:scale(1.03,.96)'],
+          [[1800, 3500, 7600], 'transform:scale(1.04,.95)'],
+          [2040, 'transform:scale(.98,1.03)'],
+          [4140, 'transform:scale(.97,1.05)'],
+          [8020, 'transform:scale(.98,1.04)'],
+        ])}}
+        @keyframes ${id}-hm{${msKf(T, [[[0, 4660, 8400], 'opacity:0'], [3720, 'opacity:1']])}}
+        @keyframes ${id}-hm1{${msKf(T, [[[0, 4660, 8400], 'opacity:0'], [3960, 'opacity:1']])}}
+        @keyframes ${id}-hm2{${msKf(T, [[[0, 4660, 8400], 'opacity:0'], [4220, 'opacity:1']])}}`;
+      },
+    },
+    {
+      id: 'sleeping', name: 'Sleeping', when: 'The session has been idle for a long while.',
+      sprite: { fx: z(23, 8, 3, 'zz z0') + z(25, 3, 4, 'zz z1'), front: r(15, 14, 1, 1, BLUE, ' class="bub" opacity=".8"') },
+      css: id => `${eyes('c')}
+        $ .jumper{transform:translateY(1px)}
+        $ .leg{transform:scaleY(.5)}
+        $ .tilt{transform:rotate(-4deg)}
+        $ .squash{animation:${id}-br ${d(3.2)} ease-in-out infinite}
+        $ .eyes-c{animation:${id}-ed ${d(3.2)} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${d(3.2)} ease-in-out infinite}
+        $ .bub{transform-origin:50% 0%;animation:${id}-bu ${d(3.2)} ease-in-out infinite}
+        $ .zz{opacity:0;animation:${id}-z ${d(3.2)} ease-out infinite} $ .z1{animation-delay:${d(1.6)}}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,1.08)}}
+        @keyframes ${id}-sh{0%,100%{transform:scaleX(1)}50%{transform:scaleX(1.06)}}
+        @keyframes ${id}-ed{0%,100%{transform:translateY(1px)}40%,60%{transform:translateY(0)}}
+        @keyframes ${id}-bu{0%{transform:scale(0);opacity:.8}50%{transform:scale(2.6);opacity:.8}54%{transform:scale(3.2);opacity:0}100%{transform:scale(0);opacity:0}}
+        @keyframes ${id}-z{0%{opacity:0;transform:translate(0,2px) scale(.6)}20%{opacity:1}50%{transform:translate(2px,-2px) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(0,-5px) scale(1.1)}}`,
+    },
+    {
+      id: 'celebrate', name: 'Celebrating', when: 'A background task finished successfully.',
+      sprite: {
+        fx: [[-12, -7, '#F2C14E', 0], [-8, -10, '#4FB3A9', 0.04], [-3, -11, CLAY, 0.02], [3, -11, '#8E7CC3', 0.06], [8, -10, '#F2C14E', 0.03], [12, -7, '#4FB3A9', 0.05],
+          [-14, -3, '#8E7CC3', 0.08], [14, -3, CLAY, 0.07], [-6, -8, '#E5484D', 0.1], [6, -8, '#4FB3A9', 0.09]]
+          .map(([dx, dy, c, dl]) => r(16, 9, 1, 1, c, ` class="cf" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${d(dl)}"`)).join(''),
+      },
+      css: id => `${eyes('h')}
+        $ .jumper{animation:${id}-j ${d(1.6)} infinite}
+        $ .tilt{transform-origin:50% 50%;animation:${id}-sp ${d(1.6)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(1.6)} infinite}
+        $ .armL,$ .armR{animation:${id}-fl ${d(0.3)} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${d(1.6)} infinite}
+        $ .cf{transform-origin:50% 50%;opacity:0;animation:${id}-cf ${d(1.6)} ease-out infinite}
+        @keyframes ${id}-j{0%,10%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}38%,48%{transform:translateY(-8px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}74%,100%{transform:translateY(0)}}
+        @keyframes ${id}-sp{0%,22%{transform:rotate(0)}58%,100%{transform:rotate(360deg)}}
+        @keyframes ${id}-sq{0%{transform:scale(1,1)}8%{transform:scale(1.15,.82)}16%{transform:scale(.92,1.1)}30%,72%{transform:scale(1,1)}78%{transform:scale(1.16,.82)}88%,100%{transform:scale(1,1)}}
+        @keyframes ${id}-fl{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-sh{0%,10%,74%,100%{transform:scaleX(1);opacity:1}43%{transform:scaleX(.45);opacity:.4}}
+        @keyframes ${id}-cf{0%,8%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}42%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(200deg)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 12px)) rotate(480deg)}}`,
+    },
+    {
+      id: 'error', name: 'Alarmed', when: 'A task failed or a command exited with an error.',
+      sprite: {
+        fx: `<g class="bang">${r(25, 0, 2, 5, RED)}${r(25, 6, 2, 2, RED)}</g>${r(23, 10, 1, 2, BLUE, ' class="drop"')}`,
+      },
+      css: id => `${eyes('w')}
+        $ .jumper{animation:${id}-j ${d(2.2)} infinite}
+        $ .squash{animation:${id}-sq ${d(2.2)} infinite}
+        $ .mover{animation:${id}-sh ${d(2.2)} infinite}
+        $ .armL,$ .armR{animation:${id}-fl ${d(0.18)} linear infinite} $ .armR{animation-delay:${d(0.09)}}
+        $ .leg{animation:${id}-lg ${d(0.18)} linear infinite} $ .l2,$ .l4{animation-delay:${d(0.09)}}
+        $ .bang{transform-origin:50% 100%;animation:${id}-bg ${d(2.2)} infinite}
+        $ .drop{animation:${id}-dr ${d(2.2)} ease-in infinite}
+        @keyframes ${id}-j{0%{transform:translateY(0)}5%{transform:translateY(-5px)}12%,100%{transform:translateY(0)}}
+        @keyframes ${id}-sq{0%{transform:scale(1,1)}4%{transform:scale(.88,1.18)}12%{transform:scale(1.14,.84)}18%,100%{transform:scale(1,1)}}
+        @keyframes ${id}-sh{0%,14%,46%,100%{transform:translateX(0)}17%,23%,29%,35%,41%{transform:translateX(-1px)}20%,26%,32%,38%,44%{transform:translateX(1px)}}
+        @keyframes ${id}-fl{0%,100%{transform:translateY(-3px)}30%{transform:translateY(-1.6px)}50%{transform:translateY(-1px)}75%{transform:translateY(-2.6px)}}
+        @keyframes ${id}-lg{${TAP}}
+        @keyframes ${id}-bg{0%{opacity:0;transform:scale(.2)}6%{opacity:1;transform:scale(1.4)}12%{transform:scale(1)}80%{opacity:1;transform:scale(1)}90%,100%{opacity:0;transform:scale(1)}}
+        @keyframes ${id}-dr{0%,18%{opacity:0;transform:translate(0,0)}24%{opacity:1}62%{opacity:1;transform:translate(1px,6px)}70%,100%{opacity:0;transform:translate(1px,7px)}}`,
+    },
+    {
+      id: 'searching', name: 'Searching', when: 'Claude is searching files or the web. It stops, lifts the glass to its eye and takes a close look.',
+      sprite: {
+        walk: true,
+        front: `<g class="mag">${r(24, 9, 3, 1, INK)}${r(23, 10, 1, 3, INK)}${r(27, 10, 1, 3, INK)}${r(24, 13, 3, 1, INK)}${r(24, 10, 3, 3, BLUE, ' opacity=".55"')}
+          <g class="bigeye">${r(24, 10, 3, 3, INK)}${r(24, 10, 1, 1, '#FFF')}${r(25, 11, 1, 1, '#3A3836')}</g>
+          ${r(24, 10, 1, 1, '#FFF', ' class="glint"')}${r(22, 13, 1, 1, INK)}${r(21, 14, 1, 1, INK)}</g>`,
+      },
+      css: id => {
+        const T = SEARCH_TRACK.dur, D = d(T / 1000);
+        return `${blink(id, 3.4)}
+        $ .mover{animation:${id}-mv ${D} infinite}
+        ${scuttleCss(id, SEARCH_TRACK)}
+        $ .jumper{animation:${id}-bb ${D} steps(1) infinite}
+        $ .shadowg{animation:${id}-sh ${D} steps(1) infinite}
+        $ .tilt{animation:${id}-ln ${D} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${D} ease-in-out infinite}
+        $ .armL{animation:${id}-al ${D} ease-in-out infinite}
+        $ .armR{animation:${id}-ar ${D} ease-in-out infinite}
+        $ .mag{animation:${id}-mg ${D} ease-in-out infinite}
+        $ .bigeye{transform-origin:50% 50%;animation:${id}-be ${D} infinite}
+        $ .glint{animation:${id}-gl ${D} steps(1) infinite}
+        $ .look{animation:${id}-lk ${D} steps(1) infinite}
+        $ .eyes-n{animation:${id}-en ${D} steps(1) infinite} $ .eyes-s{animation:${id}-es ${D} steps(1) infinite}
+        @keyframes ${id}-mv{${msKf(T, [
+          [[0, 140], 'transform:translateX(-2px);animation-timing-function:cubic-bezier(.22,.55,.28,1)'],
+          [1100, 'transform:translateX(4px);animation-timing-function:ease-out'],
+          [[1240, 3340], 'transform:translateX(3.5px);animation-timing-function:cubic-bezier(.22,.55,.28,1)'],
+          [4240, 'transform:translateX(-2.5px);animation-timing-function:ease-out'],
+          [[4380, 5000], 'transform:translateX(-2px)'],
+        ])}}
+        @keyframes ${id}-bb{${scuttleBob(SEARCH_TRACK)}}
+        @keyframes ${id}-sh{${scuttleShadow(SEARCH_TRACK)}}
+        @keyframes ${id}-ln{${msKf(T, [
+          [[0, 1280, 1360, 3080, 3200, 4440, 5000], 'transform:rotate(0)'],
+          [90, 'transform:rotate(-2deg)'],
+          [[180, 1080], 'transform:rotate(3deg)'],
+          [1155, 'transform:rotate(-1.5deg)'],
+          [1540, 'transform:rotate(6deg)'],
+          [[1640, 2120], 'transform:rotate(5deg)'],
+          [2240, 'transform:rotate(7deg)'],
+          [[2380, 2860], 'transform:rotate(5.5deg)'],
+          [[3280, 4300], 'transform:rotate(2deg)'],
+          [[3400, 4220], 'transform:rotate(-3.5deg)'],
+        ])}}
+        @keyframes ${id}-sq{${msKf(T, [
+          [[0, 1340, 3080, 3200, 4500, 5000], 'transform:scale(1,1)'],
+          [[90, 3280], 'transform:scale(1.06,.93)'],
+          [[180, 1080, 3400, 4220], 'transform:scale(.99,1.02)'],
+          [[1160, 4300], 'transform:scale(1.07,.92)'],
+          [[1260, 4400], 'transform:scale(.98,1.03)'],
+          [[1560, 2860], 'transform:scale(.97,1.05)'],
+        ])}}
+        @keyframes ${id}-al{${msKf(T, [
+          [[0, 1240, 1360, 3080, 3220, 4380, 5000], 'transform:translate(0,0)'],
+          [[90, 300, 620, 940, 3280, 3490, 3790, 4090], 'transform:translate(0,-1px)'],
+          [[140, 460, 780, 3340, 3640, 3940], 'transform:translate(-.5px,-2px)'],
+          [[1520, 2120, 2360, 2860], 'transform:translate(0,-1.5px)'],
+          [2220, 'transform:translate(-.5px,-2.5px)'],
+        ])}}
+        @keyframes ${id}-ar{${msKf(T, [
+          [[0, 460, 780, 1240, 1360, 3080, 3280, 3640, 3940, 4380, 5000], 'transform:translate(-1px,-1px)'],
+          [[300, 620, 940, 3490, 3790, 4090], 'transform:translate(-1px,-1.5px)'],
+          [1500, 'transform:translate(-4.5px,-1.5px)'],
+          [[1580, 2860], 'transform:translate(-4px,-1px)'],
+        ])}}
+        @keyframes ${id}-mg{${msKf(T, [
+          [[0, 460, 780, 1240, 3120, 3260, 3640, 3940, 4380, 5000], 'transform:translate(0,0)'],
+          [[90, 3040, 3300], 'transform:translate(0,.5px)'],
+          [[300, 620, 940, 3490, 3790, 4090], 'transform:translate(0,-.5px)'],
+          [1100, 'transform:translate(.5px,.5px)'],
+          [1360, 'transform:translate(0,0);animation-timing-function:cubic-bezier(.2,.8,.3,1)'],
+          [1500, 'transform:translate(-7.5px,.5px)'],
+          [[1580, 2120, 2360, 2860], 'transform:translate(-7px,1px)'],
+          [2240, 'transform:translate(-6.5px,1px)'],
+          [4240, 'transform:translate(-.5px,.5px)'],
+        ])}}
+        @keyframes ${id}-be{${msKf(T, [
+          [[0, 1555], 'opacity:0;transform:scale(.5)'],
+          [1560, 'opacity:1;transform:scale(.5);animation-timing-function:cubic-bezier(.2,1.2,.4,1)'],
+          [1690, 'opacity:1;transform:scale(1.28)'],
+          [[1800, 2140], 'opacity:1;transform:scale(1.05)'],
+          [2250, 'opacity:1;transform:scale(1.24)'],
+          [[2380, 2855], 'opacity:1;transform:scale(1.08)'],
+          [[2860, 5000], 'opacity:0;transform:scale(.6)'],
+        ])}}
+        @keyframes ${id}-gl{${msKf(T, [
+          [[0, 780, 1980, 2620, 4080, 5000], 'opacity:0'],
+          [[500, 1720, 2320, 3800], 'opacity:1'],
+        ])}}
+        @keyframes ${id}-lk{${msKf(T, [
+          [[0, 3140, 4860, 5000], 'transform:translateX(1px)'],
+          [1240, 'transform:translate(1px,1px)'],
+          [3200, 'transform:translateX(-1px)'],
+          [4380, 'transform:translate(0,0)'],
+        ])}}
+        @keyframes ${id}-en{${msKf(T, [[[0, 2860, 5000], 'opacity:1'], [1560, 'opacity:0']])}}
+        @keyframes ${id}-es{${msKf(T, [[[0, 2860, 5000], 'opacity:0'], [1560, 'opacity:1']])}}`;
+      },
+    },
+    {
+      id: 'scrolling', name: 'Doom scrolling', when: 'A long wait: Clawd gets bored, holds a phone at its chest, face lit by the screen, and flicks through the feed, liking a post now and then.',
+      sprite: {
+        fx: `<g class="hrt">${r(22, 9, 1, 1, RED)}${r(24, 9, 1, 1, RED)}${r(22, 10, 3, 1, RED)}${r(23, 11, 1, 1, RED)}</g>`,
+        front: `${r(11, 13, 10, 2, BLUE, ' class="shine" opacity="0"')}
+          <g class="phone">${r(14, 15, 4, 4, '#2E2C2B')}${r(15, 16, 1, 1, '#5C5A57')}</g>`,
+      },
+      css: id => `${blink(id, 5)}
+        $ .look{transform:translateY(1px)}
+        $ .armL{transform:translate(3px,2px)}
+        $ .armR{animation:${id}-th ${d(4)} ease-in-out infinite}
+        $ .squash{animation:${id}-br ${d(4)} ease-in-out infinite}
+        $ .shine{animation:${id}-sn ${d(4)} steps(1) infinite}
+        $ .hrt{transform-origin:50% 50%;opacity:0;animation:${id}-ht ${d(4)} ease-out infinite}
+        @keyframes ${id}-th{0%,9%,15%,34%,40%,59%,65%,84%,90%,100%{transform:translate(-3px,2px)}12%,37%,62%,87%{transform:translate(-3px,1px)}}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.97)}}
+        @keyframes ${id}-sn{0%{opacity:.08}12%{opacity:.16}37%{opacity:.1}62%{opacity:.18}87%{opacity:.08}}
+        @keyframes ${id}-ht{0%,63%{opacity:0;transform:translate(0,0) scale(.4)}67%{opacity:1;transform:translate(0,-1px) scale(1.2)}72%{transform:translate(0,-2px) scale(1)}84%{opacity:1;transform:translate(0,-4px) scale(1)}92%,100%{opacity:0;transform:translate(0,-5px) scale(1)}}`,
+    },
+    {
+      id: 'wave', name: 'Waving', when: 'A new session starts.',
+      sprite: { fx: sparkle(27, 6, 'spk') },
+      css: id => `${blink(id, 3)}
+        $ .armR{transform-origin:0% 100%;animation:${id}-wv ${d(3)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(3)} ease-in-out infinite}
+        $ .eyes-n{animation:${id}-en ${d(3)} steps(1) infinite} $ .eyes-h{animation:${id}-eh ${d(3)} steps(1) infinite}
+        $ .spk{transform-origin:50% 50%;opacity:0;animation:${id}-sp ${d(3)} ease-out infinite}
+        @keyframes ${id}-wv{0%,52%,100%{transform:translate(0,0) rotate(0)}8%{transform:translate(0,-4px) rotate(-25deg)}16%,32%{transform:translate(0,-4px) rotate(20deg)}24%,40%{transform:translate(0,-4px) rotate(-25deg)}46%{transform:translate(0,-4px) rotate(0)}}
+        @keyframes ${id}-tl{0%,52%,100%{transform:rotate(0)}8%,46%{transform:rotate(-5deg)}}
+        @keyframes ${id}-en{0%,4.9%{opacity:1}5%,49.9%{opacity:0}50%,100%{opacity:1}}
+        @keyframes ${id}-eh{0%,4.9%{opacity:0}5%,49.9%{opacity:1}50%,100%{opacity:0}}
+        @keyframes ${id}-sp{0%,8%{opacity:0;transform:scale(0) rotate(0)}18%{opacity:1;transform:scale(1.1) rotate(45deg)}30%{opacity:1;transform:scale(.8) rotate(90deg)}42%,100%{opacity:0;transform:scale(0) rotate(135deg)}}`,
+    },
+    {
+      id: 'dance', name: 'Dancing', when: 'The tests passed.',
+      sprite: { fx: note(25, 4, 'nt n0', '--dx:2px') + note(4, 5, 'nt n1', '--dx:-2px') },
+      css: id => `${eyes('h')}
+        $ .tilt{animation:${id}-r ${d(1)} ease-in-out infinite alternate}
+        $ .jumper{animation:${id}-b ${d(0.5)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(0.5)} ease-in-out infinite}
+        $ .armL{animation:${id}-a ${d(1)} ease-in-out infinite} $ .armR{animation:${id}-a ${d(1)} ease-in-out infinite;animation-delay:${d(0.5)}}
+        $ .leg{animation:${id}-lg ${d(0.5)} ease-in-out infinite} $ .l2,$ .l3{animation-delay:${d(0.25)}}
+        $ .shadowg{animation:${id}-sh ${d(0.5)} ease-in-out infinite}
+        $ .nt{opacity:0;animation:${id}-nt ${d(2)} ease-out infinite} $ .n1{animation-delay:${d(1)}}
+        @keyframes ${id}-r{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+        @keyframes ${id}-b{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+        @keyframes ${id}-sq{0%,100%{transform:scale(1.06,.92)}50%{transform:scale(.97,1.05)}}
+        @keyframes ${id}-a{0%,38%,100%{transform:translateY(-3px)}48%{transform:translateY(.5px)}55%,86%{transform:translateY(0)}95%{transform:translateY(-3.4px)}}
+        @keyframes ${id}-lg{${TAP}}
+        @keyframes ${id}-sh{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.8)}}
+        @keyframes ${id}-nt{0%{opacity:0;transform:translate(0,3px)}15%{opacity:1}70%{opacity:1;transform:translate(var(--dx),-3px)}100%{opacity:0;transform:translate(0,-6px)}}`,
+    },
+  ];
+
+  // Alternatives: other ways Clawd could fill each phase, so a long wait need not repeat one
+  // animation. None of these is in the plugin yet; `tag` names the phase each could stand in for.
+  const WOOD = '#A0643C', GOLD = '#F2C14E', TEAL = '#4FB3A9', PLUM = '#8E7CC3', PINK = '#F08CB4', STEEL = '#3B4148', GREEN = '#5E9E5A';
+  const ALTS = [
+    // ── Listening: a command or Monitor is running ──
+    {
+      id: 'guitar', name: 'Air guitar', tag: 'Alt: Listening',
+      when: 'Eyes shut, rocking out on a little guitar, strumming hard while the notes fly.',
+      sprite: {
+        fx: note(25, 3, 'mn m0', '--dx:2px') + note(3, 4, 'mn m1', '--dx:-2px', TEAL),
+        front: `<g class="gtr">${r(8, 10, 2, 1, WOOD)}${r(10, 11, 2, 1, WOOD)}${r(12, 12, 2, 1, WOOD)}${r(14, 13, 1, 1, WOOD)}
+          ${r(15, 13, 4, 3, '#C0392B')}${r(15, 13, 4, 1, '#E06A5A')}${r(16, 14, 2, 1, INK)}${r(7, 9, 2, 1, '#2A2E33')}</g>`,
+      },
+      css: id => `${eyes('c')}
+        $ .armL{transform:translate(-1px,-3px)}
+        $ .armR{animation:${id}-st ${d(0.3)} ease-in-out infinite}
+        $ .tilt{animation:${id}-rk ${d(0.6)} ease-in-out infinite alternate}
+        $ .jumper{animation:${id}-bp ${d(0.3)} ease-in-out infinite}
+        $ .gtr{transform-origin:70% 70%;animation:${id}-gt ${d(0.3)} ease-in-out infinite}
+        $ .mn{opacity:0;animation:${id}-mn ${d(1.8)} ease-out infinite} $ .m1{animation-delay:${d(0.9)}}
+        @keyframes ${id}-st{0%,100%{transform:translate(-3px,-1px)}40%{transform:translate(-3px,1.2px)}55%{transform:translate(-3px,1px)}90%{transform:translate(-3px,-1.2px)}}
+        @keyframes ${id}-rk{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+        @keyframes ${id}-bp{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-gt{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+        @keyframes ${id}-mn{0%{opacity:0;transform:translate(0,3px)}15%{opacity:1}75%{opacity:1;transform:translate(var(--dx),-3px)}100%{opacity:0;transform:translate(0,-6px)}}`,
+    },
+    {
+      id: 'drums', name: 'Drumming', tag: 'Alt: Listening',
+      when: 'Behind a little drum, keeping time with two sticks; each hit gives a small spark.',
+      sprite: {
+        front: `${r(10, 9, 1, 3, '#E8C07A', ' class="sk skL"')}${r(21, 9, 1, 3, '#E8C07A', ' class="sk skR"')}`,
+        over: `<g class="drum">${r(10, 15, 12, 3, '#C0392B')}${r(10, 15, 12, 1, PAPER)}${r(10, 17, 12, 1, '#8E2A20')}
+          ${[11, 14, 17, 20].map(x => r(x, 16, 1, 1, GOLD)).join('')}</g>
+          ${sparkle(9, 13, 'hit hL')}${sparkle(23, 13, 'hit hR')}`,
+      },
+      css: id => `${eyes('h')}
+        $ .armL,$ .skL{animation:${id}-hit ${d(0.5)} ease-in infinite}
+        $ .armR,$ .skR{animation:${id}-hit ${d(0.5)} ease-in infinite;animation-delay:${d(0.25)}}
+        $ .tilt{animation:${id}-nd ${d(0.5)} ease-in-out infinite}
+        $ .drum{transform-origin:50% 100%;animation:${id}-dr ${d(0.25)} ease-out infinite}
+        $ .hit{transform-origin:50% 50%;opacity:0;animation:${id}-sp ${d(0.5)} steps(1) infinite} $ .hR{animation-delay:${d(0.25)}}
+        @keyframes ${id}-hit{0%,100%{transform:translateY(-3px)}20%{transform:translateY(-3.5px)}42%{transform:translateY(1px)}50%{transform:translateY(.4px)}64%{transform:translateY(-1.4px)}}
+        @keyframes ${id}-nd{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg)}}
+        @keyframes ${id}-dr{0%{transform:scaleY(.94)}100%{transform:scaleY(1)}}
+        @keyframes ${id}-sp{0%,40%{opacity:0;transform:scale(.4)}45%,60%{opacity:1;transform:scale(.6)}61%,100%{opacity:0}}`,
+    },
+    {
+      id: 'boombox', name: 'Boombox', tag: 'Alt: Listening',
+      when: 'A boombox on one shoulder, speakers thumping, Clawd bobbing to the beat.',
+      sprite: {
+        fx: note(3, 4, 'mn m0', '--dx:-2px', PLUM) + note(8, 1, 'mn m1', '--dx:-1px'),
+        front: `<g class="box">${r(19, 6, 9, 5, STEEL)}${r(19, 6, 9, 1, '#545C65')}${r(21, 5, 5, 1, '#8A939C')}
+          <g class="spk s0">${r(20, 8, 2, 2, '#8A939C')}${r(20.5, 8.5, 1, 1, INK)}</g><g class="spk s1">${r(25, 8, 2, 2, '#8A939C')}${r(25.5, 8.5, 1, 1, INK)}</g>
+          ${r(23, 8, 1, 1, RED)}</g>`,
+      },
+      css: id => `${eyes('c')}
+        $ .armR{transform:translate(0,-4px)}
+        $ .jumper{animation:${id}-bp ${d(0.5)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(0.5)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(1)} ease-in-out infinite}
+        $ .spk{transform-origin:50% 50%;animation:${id}-th ${d(0.5)} ease-out infinite}
+        $ .l1{animation:${id}-ft ${d(0.5)} ease-in-out infinite}
+        $ .mn{opacity:0;animation:${id}-mn ${d(2)} ease-out infinite} $ .m1{animation-delay:${d(1)}}
+        @keyframes ${id}-bp{0%,40%,100%{transform:translateY(0)}70%{transform:translateY(-1px)}}
+        @keyframes ${id}-sq{0%,100%{transform:scale(1,1)}20%{transform:scale(1.04,.95)}}
+        @keyframes ${id}-tl{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+        @keyframes ${id}-th{0%{transform:scale(1.3)}60%,100%{transform:scale(1)}}
+        @keyframes ${id}-ft{${TAP}}
+        @keyframes ${id}-mn{0%{opacity:0;transform:translate(0,3px)}15%{opacity:1}75%{opacity:1;transform:translate(var(--dx),-3px)}100%{opacity:0;transform:translate(0,-6px)}}`,
+    },
+
+    // ── Thinking: a background agent is reasoning ──
+    {
+      id: 'lightbulb', name: 'Bright idea', tag: 'Alt: Thinking',
+      when: 'Ponders, chin on hand, until a bulb flickers on overhead: eyes wide, arm up.',
+      sprite: {
+        fx: `<g class="bulb">${r(15, 1, 3, 1, GOLD)}${r(14, 2, 5, 3, GOLD)}${r(15, 5, 3, 1, GOLD)}${r(15, 6, 3, 1, '#8A939C')}${r(15, 2, 1, 1, '#FFF6D0')}
+          ${r(12, 1, 1, 1, GOLD, ' class="ray"')}${r(20, 1, 1, 1, GOLD, ' class="ray"')}${r(11, 4, 1, 1, GOLD, ' class="ray"')}${r(21, 4, 1, 1, GOLD, ' class="ray"')}</g>`,
+      },
+      css: id => `$ .eyes-n{animation:${id}-en ${d(4)} steps(1) infinite} $ .eyes-w{animation:${id}-ew ${d(4)} steps(1) infinite}
+        $ .look{animation:${id}-lk ${d(4)} steps(1) infinite}
+        $ .armR{animation:${id}-ar ${d(4)} ease-in-out infinite}
+        $ .jumper{animation:${id}-jp ${d(4)} ease-out infinite}
+        $ .bulb{opacity:0;animation:${id}-bl ${d(4)} steps(1) infinite}
+        $ .ray{opacity:0;animation:${id}-ry ${d(4)} steps(1) infinite}
+        @keyframes ${id}-en{0%,54.9%{opacity:1}55%,92%{opacity:0}92.1%,100%{opacity:1}}
+        @keyframes ${id}-ew{0%,54.9%{opacity:0}55%,92%{opacity:1}92.1%,100%{opacity:0}}
+        @keyframes ${id}-lk{0%,54.9%{transform:translate(1px,-1px)}55%,100%{transform:translate(0,-1px)}}
+        @keyframes ${id}-ar{0%,50%{transform:translate(-1px,-2px)}58%,88%{transform:translate(0,-5px)}96%,100%{transform:translate(-1px,-2px)}}
+        @keyframes ${id}-jp{0%,54%,66%,100%{transform:translateY(0)}58%{transform:translateY(-2px)}}
+        @keyframes ${id}-bl{0%,39.9%{opacity:0}40%,41.9%{opacity:.5}42%,45.9%{opacity:0}46%,47.9%{opacity:.6}48%,51.9%{opacity:0}52%,92%{opacity:1}92.1%,100%{opacity:0}}
+        @keyframes ${id}-ry{0%,55.9%{opacity:0}56%,61.9%{opacity:1}62%,65.9%{opacity:0}66%,71.9%{opacity:1}72%,77.9%{opacity:0}78%,85.9%{opacity:1}86%,100%{opacity:0}}`,
+    },
+    {
+      id: 'puzzled', name: 'Puzzled', tag: 'Alt: Thinking',
+      when: 'A question mark hangs overhead; Clawd tilts its head one way, then the other, scratching.',
+      sprite: {
+        fx: `<g class="qm">${r(24, 1, 3, 1, CLAY)}${r(23, 2, 1, 1, CLAY)}${r(27, 2, 1, 2, CLAY)}${r(26, 4, 1, 1, CLAY)}${r(25, 5, 1, 1, CLAY)}${r(25, 7, 1, 1, CLAY)}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .tilt{animation:${id}-tl ${d(3.2)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(3.2)} ease-in-out infinite}
+        $ .armR{animation:${id}-sc ${d(3.2)} infinite}
+        $ .qm{transform-origin:50% 100%;animation:${id}-qm ${d(3.2)} ease-in-out infinite}
+        @keyframes ${id}-tl{0%,100%{transform:rotate(0)}15%,40%{transform:rotate(-8deg)}60%,85%{transform:rotate(8deg)}}
+        @keyframes ${id}-lk{0%,100%{transform:translate(0,-1px)}15%,40%{transform:translate(-1px,-1px)}60%,85%{transform:translate(1px,-1px)}}
+        @keyframes ${id}-sc{0%,55%,90%,100%{transform:translate(0,0)}60%,68%,76%,84%{transform:translate(-1px,-4px)}64%,72%,80%{transform:translate(-2px,-5px)}}
+        @keyframes ${id}-qm{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-1px) rotate(6deg)}}`,
+    },
+    {
+      id: 'gears', name: 'Gears turning', tag: 'Alt: Thinking',
+      when: 'Two gears turn over Clawd\'s head; it frowns in concentration and taps a foot.',
+      sprite: {
+        fx: `<g class="gear g0">${r(23, 1, 3, 5, '#8A939C')}${r(22, 2, 5, 3, '#8A939C')}${r(21, 3, 7, 1, '#8A939C')}${r(24, 0, 1, 7, '#8A939C')}${r(24, 3, 1, 1, INK)}</g>
+          <g class="gear g1">${r(28, 5, 2, 3, '#B5BDC4')}${r(27, 6, 4, 1, '#B5BDC4')}${r(28.5, 6, 1, 1, INK)}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .look{transform:translate(1px,-1px)}
+        $ .jumper{animation:${id}-bob ${d(2)} ease-in-out infinite}
+        $ .armR{transform:translate(-1px,-2px)}
+        $ .l4{animation:${id}-tp ${d(0.6)} ease-in-out infinite}
+        $ .gear{transform-origin:50% 50%} $ .g0{animation:${id}-g0 ${d(2.4)} steps(8) infinite} $ .g1{animation:${id}-g1 ${d(1.2)} steps(4) infinite}
+        @keyframes ${id}-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+        @keyframes ${id}-tp{${TAP}}
+        @keyframes ${id}-g0{to{transform:rotate(360deg)}}
+        @keyframes ${id}-g1{to{transform:rotate(-360deg)}}`,
+    },
+
+    // ── Writing: a background agent is writing code ──
+    {
+      id: 'notepad', name: 'Notepad', tag: 'Alt: Writing',
+      when: 'Scribbling in a notepad held at its chest, lines filling in under the pencil.',
+      sprite: {
+        front: `<g class="pad">${r(13, 14, 7, 4, PAPER)}${r(13, 14, 7, 1, '#E5484D')}
+          ${[15.5, 16.8].map((y, i) => r(14, y, 5, 0.6, '#9AA3AB', ` class="ln n${i}"`)).join('')}</g>
+          <g class="pen">${r(19, 13, 1, 3, GOLD)}${r(19, 16, 1, 1, INK)}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .look{transform:translateY(1px)}
+        $ .armL{transform:translate(2px,0)}
+        $ .armR,$ .pen{animation:${id}-wr ${d(2.4)} ease-in-out infinite}
+        $ .ln{transform-origin:0 50%;animation:${id}-ln ${d(2.4)} steps(5) infinite} $ .n1{animation-name:${id}-ln2}
+        $ .tilt{transform:rotate(2deg)}
+        @keyframes ${id}-wr{0%{transform:translate(-5px,2px)}10%,20%,30%,40%{transform:translate(-3px,1px)}5%,15%,25%,35%,45%{transform:translate(-4px,2px)}50%{transform:translate(-5px,3px)}60%,70%,80%,90%{transform:translate(-2px,2px)}55%,65%,75%,85%{transform:translate(-3px,3px)}100%{transform:translate(-5px,2px)}}
+        @keyframes ${id}-ln{0%{transform:scaleX(0)}45%,100%{transform:scaleX(1)}}
+        @keyframes ${id}-ln2{0%,50%{transform:scaleX(0)}95%,100%{transform:scaleX(1)}}`,
+    },
+    {
+      id: 'chalkboard', name: 'Chalkboard', tag: 'Alt: Writing',
+      when: 'At a small chalkboard, chalking up lines of working, then stepping back to admire them.',
+      sprite: {
+        over: `<g class="board">${r(23, 4, 10, 9, WOOD)}${r(24, 5, 8, 7, '#2F4A3A')}
+          ${[7, 9, 11].map((y, i) => r(25, y - 1, i === 1 ? 4 : 6, 1, '#E7EEE8', ` class="ch c${i}"`)).join('')}${r(27, 13, 1, 5, WOOD)}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .mover{transform:translateX(-3px)}
+        $ .armR{animation:${id}-ch ${d(3.6)} ease-in-out infinite}
+        $ .look{transform:translate(1px,-1px)}
+        $ .tilt{animation:${id}-tl ${d(3.6)} ease-in-out infinite}
+        $ .ch{transform-origin:0 50%;transform:scaleX(0)} $ .c0{animation:${id}-c0 ${d(3.6)} steps(6) infinite} $ .c1{animation:${id}-c1 ${d(3.6)} steps(4) infinite} $ .c2{animation:${id}-c2 ${d(3.6)} steps(6) infinite}
+        @keyframes ${id}-ch{0%,72%,100%{transform:translate(0,0)}4%,8%,12%,16%,20%,24%{transform:translate(1px,-4px)}6%,10%,14%,18%,22%{transform:translate(2px,-4px)}28%,32%,36%,40%{transform:translate(1px,-3px)}30%,34%,38%{transform:translate(2px,-3px)}44%,48%,52%,56%,60%,64%{transform:translate(1px,-2px)}46%,50%,54%,58%,62%{transform:translate(2px,-2px)}}
+        @keyframes ${id}-tl{0%,68%{transform:rotate(0)}76%,92%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+        @keyframes ${id}-c0{0%{transform:scaleX(0)}25%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+        @keyframes ${id}-c1{0%,26%{transform:scaleX(0)}42%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+        @keyframes ${id}-c2{0%,43%{transform:scaleX(0)}66%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}`,
+    },
+
+    // ── Searching: a search is running ──
+    {
+      id: 'binoculars', name: 'Binoculars', tag: 'Alt: Searching',
+      when: 'Both hands on a pair of binoculars, scanning the horizon left and right.',
+      sprite: {
+        front: `<g class="bino">${r(11, 11, 4, 3, '#2A2E33')}${r(17, 11, 4, 3, '#2A2E33')}${r(15, 12, 2, 1, STEEL)}
+          ${r(12, 12, 1, 1, BLUE, ' class="gl"')}${r(18, 12, 1, 1, BLUE, ' class="gl"')}</g>`,
+      },
+      css: id => `$ .eyes-n{opacity:0}
+        $ .armL{transform:translate(2px,-2px)} $ .armR{transform:translate(-2px,-2px)}
+        $ .tilt{animation:${id}-pan ${d(4)} ease-in-out infinite}
+        $ .mover{animation:${id}-mv ${d(4)} ease-in-out infinite}
+        $ .gl{animation:${id}-gl ${d(2)} steps(1) infinite}
+        @keyframes ${id}-pan{0%,100%{transform:rotate(0)}20%,35%{transform:rotate(-7deg)}65%,80%{transform:rotate(7deg)}}
+        @keyframes ${id}-mv{0%,100%{transform:translateX(0)}20%,35%{transform:translateX(-1px)}65%,80%{transform:translateX(1px)}}
+        @keyframes ${id}-gl{0%,80%{opacity:.5}81%,100%{opacity:1}}`,
+    },
+    {
+      id: 'flashlight', name: 'Flashlight', tag: 'Alt: Searching',
+      when: 'Sweeping a flashlight beam back and forth, peering into the dark after it.',
+      sprite: {
+        front: `<g class="beam">${r(23, 12, 3, 3, GOLD, ' opacity=".5"')}${r(26, 11, 3, 5, GOLD, ' opacity=".35"')}${r(29, 10, 3, 7, GOLD, ' opacity=".2"')}
+          ${r(21, 12, 2, 3, STEEL)}${r(22, 12, 1, 3, '#8A939C')}</g>`,
+      },
+      css: id => `${blink(id, 3.2)}
+        $ .armR{transform:translate(0,-1px)}
+        $ .beam{transform-box:view-box;transform-origin:21px 13.5px;animation:${id}-sw ${d(3)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(3)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(3)} ease-in-out infinite}
+        @keyframes ${id}-sw{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(14deg)}}
+        @keyframes ${id}-lk{0%,100%{transform:translate(1px,-1px)}50%{transform:translate(1px,1px)}}
+        @keyframes ${id}-tl{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}`,
+    },
+    {
+      id: 'digging', name: 'Digging', tag: 'Alt: Searching',
+      when: 'Digging for it with a little shovel, clods of dirt flying over its shoulder.',
+      sprite: {
+        fx: [[-5, -8, 0], [-8, -6, 0.1], [-3, -9, 0.2]].map(([dx, dy, dl]) => r(10, 17, 1, 1, WOOD, ` class="clod" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${d(dl)}"`)).join(''),
+        front: `<g class="shovel">${r(21, 8, 1, 7, WOOD)}${r(20, 15, 3, 2, '#8A939C')}${r(20, 7, 3, 1, WOOD)}</g>`,
+        over: `${r(18, 17, 9, 1, '#7A5230')}${r(19, 16, 6, 1, '#7A5230', ' class="pile"')}`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .look{transform:translate(1px,1px)}
+        $ .shovel,$ .armR{animation:${id}-dg ${d(1.2)} ease-in-out infinite}
+        $ .armL{animation:${id}-dl ${d(1.2)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(1.2)} ease-in-out infinite}
+        $ .clod{opacity:0;animation:${id}-cl ${d(1.2)} ease-out infinite}
+        @keyframes ${id}-dg{0%,100%{transform:translate(0,-2px)}40%{transform:translate(0,1px)}60%{transform:translate(-2px,-1px)}}
+        @keyframes ${id}-dl{0%,100%{transform:translate(1px,-1px)}40%{transform:translate(1px,1px)}}
+        @keyframes ${id}-tl{0%,100%{transform:rotate(0)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}}
+        @keyframes ${id}-cl{0%,55%{opacity:0;transform:translate(0,0)}60%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}`,
+    },
+
+    // ── Long wait: Clawd gets bored (stands in for doom scrolling) ──
+    {
+      id: 'yawn', name: 'Yawning', tag: 'Alt: Long wait',
+      when: 'A huge yawn: arms up, mouth wide, eyes shut, then a little shake to wake up.',
+      sprite: {
+        front: r(15, 13, 2, 1, INK, ' class="mouth"'),
+      },
+      css: id => `$ .eyes-n{animation:${id}-en ${d(4)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(4)} steps(1) infinite}
+        $ .mouth{transform-origin:50% 0%;opacity:0;animation:${id}-mo ${d(4)} ease-in-out infinite}
+        $ .armL{animation:${id}-al ${d(4)} ease-in-out infinite} $ .armR{animation:${id}-ar ${d(4)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(4)} ease-in-out infinite}
+        $ .tilt{animation:${id}-sh ${d(4)} ease-in-out infinite}
+        @keyframes ${id}-en{0%,19.9%{opacity:1}20%,59.9%{opacity:0}60%,100%{opacity:1}}
+        @keyframes ${id}-ec{0%,19.9%{opacity:0}20%,59.9%{opacity:1}60%,100%{opacity:0}}
+        @keyframes ${id}-mo{0%,15%{opacity:0;transform:scale(1,1)}22%{opacity:1;transform:scale(1,1)}35%,50%{opacity:1;transform:scale(1.4,2)}58%{opacity:1;transform:scale(1,1)}60%,100%{opacity:0}}
+        @keyframes ${id}-al{0%,15%,62%,100%{transform:translate(0,0)}30%,52%{transform:translate(0,-4px)}}
+        @keyframes ${id}-ar{0%,15%,62%,100%{transform:translate(0,0)}30%,52%{transform:translate(0,-4px)}}
+        @keyframes ${id}-sq{0%,15%,62%,100%{transform:scale(1,1)}30%,52%{transform:scale(.95,1.1)}}
+        @keyframes ${id}-sh{0%,64%,80%,100%{transform:rotate(0)}68%,76%{transform:rotate(-4deg)}72%{transform:rotate(4deg)}}`,
+    },
+    {
+      id: 'watch', name: 'Checking the time', tag: 'Alt: Long wait',
+      when: 'Raises a wrist to check its watch, sighs, and taps a foot impatiently.',
+      sprite: {
+        front: `<g class="wt">${r(9, 12, 2, 1, STEEL)}${r(9.5, 12, 1, 1, BLUE)}</g>`,
+        fx: `<g class="sigh">${r(24, 9, 2, 1, PAPER)}${r(26, 8, 1, 1, PAPER)}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .armL,$ .wt{animation:${id}-ar ${d(3.6)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(3.6)} ease-in-out infinite}
+        $ .l4{animation:${id}-tp ${d(0.4)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(3.6)} ease-in-out infinite}
+        $ .sigh{opacity:0;animation:${id}-si ${d(3.6)} ease-out infinite}
+        @keyframes ${id}-ar{0%,10%,55%,100%{transform:translate(0,0)}20%,45%{transform:translate(3px,-1px)}}
+        @keyframes ${id}-lk{0%,15%,52%,100%{transform:translate(0,0)}20%,45%{transform:translate(-1px,0)}}
+        @keyframes ${id}-tp{${TAP}}
+        @keyframes ${id}-sq{0%,55%,72%,100%{transform:scale(1,1)}62%{transform:scale(1.04,.92)}}
+        @keyframes ${id}-si{0%,58%{opacity:0;transform:translate(0,0)}62%{opacity:1}80%,100%{opacity:0;transform:translate(3px,-1px)}}`,
+    },
+    {
+      id: 'pocketwatch', name: 'Pocket watch', tag: 'Alt: Idle',
+      when: 'Idling, then out comes a shiny silver pocket watch on its chain, face turned to Clawd. It clicks open, the lid swinging out, and a monocle pops onto one eye for a proper look. Snap shut, back to idling.',
+      sprite: {
+        front: `<g class="pw">
+          ${r(5, 8, 4, 1, '#B9C2CA')}${r(5, 9, 1, 1, '#B9C2CA')}${r(8, 9, 1, 1, '#B9C2CA')}${r(6, 10, 2, 1, '#8A939C')}
+          ${r(5, 11, 4, 1, '#E3E8EC')}${r(4, 12, 6, 4, '#B9C2CA')}${r(5, 16, 4, 1, '#8A939C')}${r(4, 12, 1, 4, '#E3E8EC')}${r(9, 12, 1, 4, '#8A939C')}
+          ${r(5, 12, 4, 4, '#CBD3DA')}${r(6, 12, 2, 1, '#A3ADB6')}${r(5, 13, 1, 2, '#A3ADB6')}${r(8, 13, 1, 2, '#A3ADB6')}${r(6, 15, 2, 1, '#A3ADB6')}${r(6, 13, 2, 2, '#E3E8EC')}
+          <g class="gleam">${r(5, 15, 1, 1, '#FFF')}${r(6, 14, 1, 1, '#FFF')}${r(7, 13, 1, 1, '#FFF', ' opacity=".6"')}</g>
+          ${r(9, 15, 1, 1, '#C9D1D8')}${r(10, 16, 1, 1, '#A3ADB6')}${r(11, 16, 1, 1, '#C9D1D8')}
+          <g class="lid">${r(5, 11, 4, 1, '#D6DCE1')}${r(4, 12, 6, 4, '#C9D1D8')}${r(5, 16, 4, 1, '#A3ADB6')}
+            ${r(5, 12, 4, 4, '#EEF2F5')}${r(5, 12, 2, 1, '#FFF')}${r(8, 14, 1, 2, '#D6DCE1')}${r(4, 13, 1, 2, '#8A939C')}</g>
+          <g class="click">${r(4, 9, 1, 3, '#FFF')}${r(3, 10, 3, 1, '#FFF')}</g></g>
+          <g class="mono">${r(18, 11, 2, 1, '#C9D1D8')}${r(17, 12, 1, 2, '#E3E8EC')}${r(20, 12, 1, 2, '#8A939C')}${r(18, 14, 2, 1, '#A3ADB6')}
+          ${r(18, 12, 2, 2, BLUE, ' opacity=".3"')}${r(18, 12, 1, 1, '#FFF', ' opacity=".8"')}${r(20, 14, 1, 1, STEEL)}${r(21, 15, 1, 2, STEEL)}</g>`,
+      },
+      css: id => `${blink(id, 4)}
+        $ .squash{animation:${id}-br ${d(2.4)} ease-in-out infinite}
+        $ .armL{animation:${id}-ar ${d(6)} ease-in-out infinite}
+        $ .pw{transform-origin:100% 50%;animation:${id}-pw ${d(6)} ease-in-out infinite}
+        $ .lid{transform-origin:0% 50%;opacity:0;animation:${id}-ld ${d(6)} ease-out infinite}
+        $ .click{transform-origin:50% 50%;opacity:0;animation:${id}-ck ${d(6)} ease-out infinite}
+        $ .gleam{opacity:0;animation:${id}-gm ${d(6)} ease-in-out infinite}
+        $ .mono{transform-origin:50% 50%;opacity:0;animation:${id}-mo ${d(6)} ease-out infinite}
+        $ .look{animation:${id}-lk ${d(6)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(6)} ease-in-out infinite}
+        $ .eyes-n{animation:${id}-en ${d(6)} steps(1) infinite} $ .eyes-w{animation:${id}-ew ${d(6)} steps(1) infinite}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(.98,1.05)}}
+        @keyframes ${id}-ar{0%,40%,88%,100%{transform:translate(0,0)}46%,82%{transform:translate(2px,-3px)}}
+        @keyframes ${id}-pw{0%,44%{transform:translate(2px,-3px) scale(0)}46%{transform:translate(2px,-3px) scale(.3)}50%{transform:translate(2px,-3px) scale(1.15)}53%,79%{transform:translate(2px,-3px) scale(1)}84%,100%{transform:translate(2px,-3px) scale(0)}}
+        @keyframes ${id}-ld{0%,55.9%{opacity:0;transform:scaleX(1)}56%{opacity:1;transform:scaleX(.5)}59%{transform:scaleX(-1.12)}61%,75%{opacity:1;transform:scaleX(-1)}77%{opacity:1;transform:scaleX(.2)}77.1%,100%{opacity:0;transform:scaleX(1)}}
+        @keyframes ${id}-ck{0%,55%{opacity:0;transform:scale(0) rotate(0)}57%{opacity:1;transform:scale(1.2) rotate(45deg)}61%,75%{opacity:0;transform:scale(0) rotate(90deg)}77%{opacity:1;transform:scale(.9) rotate(135deg)}80%,100%{opacity:0;transform:scale(0) rotate(180deg)}}
+        @keyframes ${id}-gm{0%,62%{opacity:0;transform:translateX(0)}64%{opacity:.9}72%{opacity:.9;transform:translateX(2px)}74%,100%{opacity:0;transform:translateX(3px)}}
+        @keyframes ${id}-mo{0%,57%{opacity:0;transform:scale(0)}58%{opacity:1;transform:scale(.4)}61%{transform:scale(1.25)}64%,76%{opacity:1;transform:scale(1)}79%,100%{opacity:0;transform:scale(0)}}
+        @keyframes ${id}-lk{0%,46%,80%,100%{transform:translate(0,0)}58%,76%{transform:translate(-1px,0)}}
+        @keyframes ${id}-tl{0%,56%,80%,100%{transform:rotate(0)}60%{transform:rotate(5deg)}64%,76%{transform:rotate(2deg)}}
+        @keyframes ${id}-en{0%,57.9%{opacity:1}58%,76.9%{opacity:0}77%,100%{opacity:1}}
+        @keyframes ${id}-ew{0%,57.9%{opacity:0}58%,76.9%{opacity:1}77%,100%{opacity:0}}`,
+    },
+    {
+      id: 'bubblegum', name: 'Bubble gum', tag: 'Alt: Long wait',
+      when: 'Blows a pink bubble bigger and bigger until it pops; wide eyes, then chewing again.',
+      sprite: {
+        front: `<g class="gum">${r(14, 12, 4, 4, PINK)}${r(13, 13, 6, 2, PINK)}${r(15, 12, 1, 1, '#FBD3E3')}</g>
+          ${[[-5, -3], [5, -3], [-6, 2], [6, 2], [0, -5]].map(([dx, dy]) => r(16, 14, 1, 1, PINK, ` class="bit" style="--dx:${dx}px;--dy:${dy}px"`)).join('')}`,
+      },
+      css: id => `$ .eyes-n{animation:${id}-en ${d(4)} steps(1) infinite} $ .eyes-w{animation:${id}-ew ${d(4)} steps(1) infinite}
+        $ .gum{transform-origin:50% 50%;animation:${id}-gm ${d(4)} ease-in infinite}
+        $ .bit{transform-origin:50% 50%;opacity:0;animation:${id}-bt ${d(4)} ease-out infinite}
+        $ .squash{animation:${id}-ch ${d(0.5)} ease-in-out infinite}
+        $ .jumper{animation:${id}-jp ${d(4)} ease-out infinite}
+        @keyframes ${id}-en{0%,64.9%{opacity:1}65%,79.9%{opacity:0}80%,100%{opacity:1}}
+        @keyframes ${id}-ew{0%,64.9%{opacity:0}65%,79.9%{opacity:1}80%,100%{opacity:0}}
+        @keyframes ${id}-gm{0%,10%{opacity:0;transform:scale(.1)}12%{opacity:1;transform:scale(.25)}62%{opacity:1;transform:scale(1.25)}64.9%{opacity:1;transform:scale(1.35)}65%,100%{opacity:0;transform:scale(.1)}}
+        @keyframes ${id}-bt{0%,64.9%{opacity:0;transform:translate(0,0)}65%{opacity:1}78%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+        @keyframes ${id}-ch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.97)}}
+        @keyframes ${id}-jp{0%,64%,72%,100%{transform:translateY(0)}67%{transform:translateY(-2px)}}`,
+    },
+    {
+      id: 'paperplane', name: 'Paper plane', tag: 'Alt: Long wait',
+      when: 'Throws a paper plane that swoops out of the frame and glides back around to its hand.',
+      sprite: {
+        fx: `<g class="plane">${r(0, 0, 4, 1, PAPER)}${r(1, 1, 2, 1, '#D5DCE2')}${r(3, -1, 1, 1, PAPER)}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .armR{animation:${id}-th ${d(4)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(4)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(4)} ease-in-out infinite}
+        $ .plane{transform-box:view-box;animation:${id}-pl ${d(4)} linear infinite}
+        @keyframes ${id}-th{0%,8%,30%,100%{transform:translate(0,0)}14%{transform:translate(-1px,-4px)}20%{transform:translate(2px,-3px)}}
+        @keyframes ${id}-tl{0%,10%,30%,100%{transform:rotate(0)}14%{transform:rotate(-6deg)}22%{transform:rotate(5deg)}}
+        @keyframes ${id}-lk{0%,18%{transform:translate(0,0)}30%{transform:translate(1px,-1px)}55%{transform:translate(1px,-1px)}70%{transform:translate(-1px,-1px)}90%,100%{transform:translate(0,0)}}
+        @keyframes ${id}-pl{0%,12%{transform:translate(20px,12px) rotate(0)}22%{transform:translate(26px,3px) rotate(-20deg)}34%{transform:translate(34px,1px) rotate(-10deg)}34.1%,52%{transform:translate(-6px,2px) rotate(10deg)}66%{transform:translate(6px,4px) rotate(8deg)}84%{transform:translate(17px,10px) rotate(4deg)}92%,100%{transform:translate(20px,12px) rotate(0)}}`,
+    },
+    {
+      id: 'juggling', name: 'Juggling', tag: 'Alt: Long wait',
+      when: 'Keeps three coloured balls going in an arc from hand to hand.',
+      sprite: {
+        fx: [[RED, 0], [GOLD, -0.4], [TEAL, -0.8]].map(([c, dl]) => r(0, 0, 2, 2, c, ` class="ball" style="animation-delay:${d(dl)}"`)).join(''),
+      },
+      css: id => `${eyes('n')}
+        $ .look{animation:${id}-lk ${d(1.2)} ease-in-out infinite}
+        $ .armL{animation:${id}-ha ${d(0.6)} ease-in-out infinite} $ .armR{animation:${id}-ha ${d(0.6)} ease-in-out infinite;animation-delay:${d(0.3)}}
+        $ .ball{transform-box:view-box;animation:${id}-b ${d(1.2)} linear infinite}
+        @keyframes ${id}-lk{0%,100%{transform:translate(-1px,-1px)}50%{transform:translate(1px,-1px)}}
+        @keyframes ${id}-ha{0%,100%{transform:translateY(0)}35%{transform:translateY(-2.3px)}50%{transform:translateY(-2px)}75%{transform:translateY(.3px)}}
+        @keyframes ${id}-b{0%{transform:translate(8px,12px)}10%{transform:translate(9px,7px)}20%{transform:translate(12px,3px)}30%{transform:translate(16px,1px)}40%{transform:translate(20px,3px)}50%{transform:translate(22px,7px)}60%{transform:translate(22px,12px)}75%{transform:translate(17px,13px)}90%{transform:translate(11px,13px)}100%{transform:translate(8px,12px)}}`,
+    },
+    {
+      id: 'yoyo', name: 'Yo-yo', tag: 'Alt: Long wait',
+      when: 'Flicks a yo-yo down and catches it, now and then letting it sleep at the bottom.',
+      sprite: {
+        front: `${r(22, 14, 0.5, 1, STEEL, ' class="str"')}<g class="yo">${r(21, 14, 2, 2, RED)}${r(21.5, 14.5, 1, 1, '#8E2A20')}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .look{animation:${id}-lk ${d(1.6)} ease-in-out infinite}
+        $ .armR{animation:${id}-fl ${d(1.6)} ease-in-out infinite}
+        $ .str{transform-origin:50% 0%;animation:${id}-st ${d(1.6)} ease-in-out infinite}
+        $ .yo{transform-origin:50% 50%;animation:${id}-yo ${d(1.6)} ease-in-out infinite}
+        @keyframes ${id}-lk{0%,100%{transform:translate(1px,0)}50%{transform:translate(1px,1px)}}
+        @keyframes ${id}-fl{0%,100%{transform:translateY(0)}10%{transform:translateY(-1px)}60%{transform:translateY(-2px)}}
+        @keyframes ${id}-st{0%,100%{transform:scaleY(1)}40%,55%{transform:scaleY(3.5)}}
+        @keyframes ${id}-yo{0%,100%{transform:translateY(0) rotate(0)}40%,55%{transform:translateY(2.5px) rotate(540deg)}}`,
+    },
+
+    // ── Very long wait: Clawd drops off (stands in for sleeping) ──
+    {
+      id: 'nodding', name: 'Nodding off', tag: 'Alt: Sleeping',
+      when: 'Head drooping lower and lower until it jerks awake, looks around, and droops again.',
+      sprite: {},
+      css: id => `$ .eyes-n{animation:${id}-en ${d(5)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(5)} steps(1) infinite}
+        $ .tilt{animation:${id}-dr ${d(5)} infinite}
+        $ .squash{animation:${id}-sq ${d(5)} infinite}
+        $ .look{animation:${id}-lk ${d(5)} infinite}
+        $ .armL,$ .armR{animation:${id}-ar ${d(5)} infinite}
+        @keyframes ${id}-en{0%,19.9%{opacity:1}20%,79.9%{opacity:0}80%,100%{opacity:1}}
+        @keyframes ${id}-ec{0%,19.9%{opacity:0}20%,79.9%{opacity:1}80%,100%{opacity:0}}
+        @keyframes ${id}-dr{0%,15%{transform:rotate(0)}79%{transform:rotate(9deg);animation-timing-function:steps(1)}80%{transform:rotate(-3deg)}86%,100%{transform:rotate(0)}}
+        @keyframes ${id}-sq{0%,15%{transform:scale(1,1)}79%{transform:scale(1.04,.9)}80%{transform:scale(.96,1.08)}88%,100%{transform:scale(1,1)}}
+        @keyframes ${id}-lk{0%,15%{transform:translate(0,0)}79%{transform:translate(0,1px)}82%,86%{transform:translate(-1px,0)}88%,92%{transform:translate(1px,0)}96%,100%{transform:translate(0,0)}}
+        @keyframes ${id}-ar{0%,15%{transform:translateY(0)}79%{transform:translateY(1px)}80%{transform:translateY(-2px)}88%,100%{transform:translateY(0)}}`,
+    },
+    {
+      id: 'nightcap', name: 'Nightcap', tag: 'Alt: Sleeping',
+      when: 'Asleep standing up in a floppy nightcap, the pom-pom swaying with each breath.',
+      sprite: {
+        fx: z(25, 9, 3, 'zz z0') + z(26, 5, 4, 'zz z1'),
+        front: `<g class="cap">${r(11, 8, 10, 2, '#4A6FA5')}${r(11, 9, 10, 1, PAPER)}${r(14, 7, 6, 1, '#4A6FA5')}${r(18, 6, 4, 1, '#4A6FA5')}${r(21, 7, 2, 1, '#4A6FA5')}
+          <g class="pom">${r(22, 8, 2, 2, PAPER)}</g></g>`,
+      },
+      css: id => `${eyes('c')}
+        $ .squash{animation:${id}-br ${d(3.2)} ease-in-out infinite}
+        $ .tilt{transform:rotate(-3deg)}
+        $ .pom{transform-origin:0% 0%;animation:${id}-pm ${d(3.2)} ease-in-out infinite}
+        $ .zz{opacity:0;animation:${id}-z ${d(3.2)} ease-out infinite} $ .z1{animation-delay:${d(1.6)}}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,1.07)}}
+        @keyframes ${id}-pm{0%,100%{transform:translate(0,0)}50%{transform:translate(0,1px)}}
+        @keyframes ${id}-z{0%{opacity:0;transform:translate(0,2px) scale(.6)}20%{opacity:1}50%{transform:translate(2px,-2px) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(0,-5px) scale(1.1)}}`,
+    },
+    {
+      id: 'tuckedin', name: 'Tucked in', tag: 'Alt: Sleeping',
+      when: 'Curled up under a striped blanket while a moon and stars twinkle overhead.',
+      sprite: {
+        fx: `${r(4, 1, 2, 1, GOLD)}${r(3, 2, 1, 3, GOLD)}${r(4, 5, 2, 1, GOLD)}
+          ${[[26, 2], [29, 6], [8, 6]].map(([x, y], i) => r(x, y, 1, 1, '#FFF6D0', ` class="star s${i}"`)).join('')}`,
+        over: `<g class="blanket">${r(9, 15, 14, 3, PLUM)}${[11, 15, 19].map(x => r(x, 15, 2, 3, '#A898D8')).join('')}${r(9, 15, 14, 1, '#B9ADE3')}</g>`,
+      },
+      css: id => `${eyes('c')}
+        $ .jumper{transform:translateY(1px)}
+        $ .armL,$ .armR{opacity:0}
+        $ .squash{animation:${id}-br ${d(3.6)} ease-in-out infinite}
+        $ .blanket{transform-origin:50% 100%;animation:${id}-bl ${d(3.6)} ease-in-out infinite}
+        $ .star{transform-origin:50% 50%;animation:${id}-tw ${d(1.8)} steps(1) infinite} $ .s1{animation-delay:${d(0.6)}} $ .s2{animation-delay:${d(1.2)}}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,1.06)}}
+        @keyframes ${id}-bl{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.08)}}
+        @keyframes ${id}-tw{0%,60%{opacity:.3}61%,100%{opacity:1}}`,
+    },
+
+    // ── Short breaks: alternatives to stretching and head-scratching ──
+    {
+      id: 'coffee', name: 'Coffee break', tag: 'Alt: Break',
+      when: 'Lifts a steaming mug for a slow sip, sighs happily, and lowers it again.',
+      sprite: {
+        front: `<g class="mug">${r(21, 12, 3, 3, PAPER)}${r(24, 13, 1, 1, PAPER)}${r(21, 12, 3, 1, '#6B4226')}
+          ${r(22, 10, 1, 1, '#D5DCE2', ' class="stm st0"')}${r(23, 9, 1, 1, '#D5DCE2', ' class="stm st1"')}</g>`,
+      },
+      css: id => `$ .eyes-n{animation:${id}-en ${d(4)} steps(1) infinite} $ .eyes-h{animation:${id}-eh ${d(4)} steps(1) infinite}
+        $ .armR,$ .mug{animation:${id}-sp ${d(4)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(4)} ease-in-out infinite}
+        $ .stm{opacity:0;animation:${id}-sm ${d(1.6)} ease-out infinite} $ .st1{animation-delay:${d(0.8)}}
+        @keyframes ${id}-en{0%,29.9%{opacity:1}30%,74.9%{opacity:0}75%,100%{opacity:1}}
+        @keyframes ${id}-eh{0%,29.9%{opacity:0}30%,74.9%{opacity:1}75%,100%{opacity:0}}
+        @keyframes ${id}-sp{0%,15%,80%,100%{transform:translate(0,1px)}30%,55%{transform:translate(-4px,-2px)}}
+        @keyframes ${id}-tl{0%,25%,60%,100%{transform:rotate(0)}35%,52%{transform:rotate(-5deg)}}
+        @keyframes ${id}-sm{0%{opacity:0;transform:translate(0,0)}30%{opacity:.9}100%{opacity:0;transform:translate(1px,-4px)}}`,
+    },
+    {
+      id: 'jumpingjacks', name: 'Jumping jacks', tag: 'Alt: Break',
+      when: 'A quick burst of jumping jacks: arms up, feet out, and back, in time.',
+      sprite: {},
+      css: id => `${eyes('h')}
+        $ .jumper{animation:${id}-j ${d(0.6)} ease-in-out infinite}
+        $ .armL{transform-origin:100% 100%;animation:${id}-al ${d(0.6)} ease-in-out infinite} $ .armR{transform-origin:0% 100%;animation:${id}-ar ${d(0.6)} ease-in-out infinite}
+        $ .l1,$ .l2{animation:${id}-ll ${d(0.6)} ease-in-out infinite} $ .l3,$ .l4{animation:${id}-lr ${d(0.6)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(0.6)} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${d(0.6)} ease-in-out infinite}
+        @keyframes ${id}-j{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+        @keyframes ${id}-al{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(0,-4px) rotate(40deg)}}
+        @keyframes ${id}-ar{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(0,-4px) rotate(-40deg)}}
+        @keyframes ${id}-ll{0%,100%{transform:translateX(0)}50%{transform:translateX(-2px)}}
+        @keyframes ${id}-lr{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+        @keyframes ${id}-sq{0%,100%{transform:scale(1.06,.92)}50%{transform:scale(.97,1.05)}}
+        @keyframes ${id}-sh{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.7);opacity:.6}}`,
+    },
+    {
+      id: 'meditate', name: 'Meditating', tag: 'Alt: Break',
+      when: 'Legs tucked, eyes shut, hovering a little off the ground in a slow, calm rise and fall.',
+      sprite: {
+        fx: [[6, 9], [25, 7], [4, 14], [27, 13]].map(([x, y], i) => r(x, y, 1, 1, GOLD, ` class="mote m${i}"`)).join(''),
+      },
+      css: id => `${eyes('c')}
+        $ .leg{transform:scaleY(.5)}
+        $ .armL{transform:translate(-1px,1px)} $ .armR{transform:translate(1px,1px)}
+        $ .jumper{animation:${id}-fl ${d(3.2)} ease-in-out infinite}
+        $ .shadowg{animation:${id}-sh ${d(3.2)} ease-in-out infinite}
+        $ .mote{opacity:0;animation:${id}-mt ${d(3.2)} ease-in-out infinite} $ .m1{animation-delay:${d(0.8)}} $ .m2{animation-delay:${d(1.6)}} $ .m3{animation-delay:${d(2.4)}}
+        @keyframes ${id}-fl{0%,100%{transform:translateY(-2px)}50%{transform:translateY(-4px)}}
+        @keyframes ${id}-sh{0%,100%{transform:scaleX(.8);opacity:.8}50%{transform:scaleX(.6);opacity:.5}}
+        @keyframes ${id}-mt{0%,100%{opacity:0;transform:translateY(1px)}50%{opacity:1;transform:translateY(-2px)}}`,
+    },
+    {
+      id: 'reading', name: 'Reading', tag: 'Alt: Break',
+      when: 'Nose in a book, eyes tracking the lines, turning a page every so often.',
+      sprite: {
+        front: `<g class="book">${r(11, 14, 5, 3, PAPER)}${r(16, 14, 5, 3, '#EDE6DA')}${r(15, 14, 2, 3, '#C0392B')}
+          ${[15, 16].map(y => r(12, y, 3, 0.5, '#9AA3AB') + r(17, y, 3, 0.5, '#9AA3AB')).join('')}
+          ${r(16, 14, 5, 3, PAPER, ' class="page"')}</g>`,
+      },
+      css: id => `${blink(id, 3.4)}
+        $ .armL{transform:translate(2px,1px)} $ .armR{transform:translate(-2px,1px)}
+        $ .look{animation:${id}-rd ${d(4)} infinite}
+        $ .page{transform-origin:0% 50%;opacity:0;animation:${id}-pg ${d(4)} ease-in-out infinite}
+        $ .tilt{animation:${id}-tl ${d(4)} ease-in-out infinite}
+        @keyframes ${id}-rd{0%{transform:translate(-1px,1px)}20%{transform:translate(1px,1px)}21%{transform:translate(-1px,1px)}40%{transform:translate(1px,1px)}41%{transform:translate(-1px,1px)}60%{transform:translate(1px,1px)}80%,100%{transform:translate(-1px,1px)}}
+        @keyframes ${id}-pg{0%,70%{opacity:0;transform:scaleX(1)}72%{opacity:1;transform:scaleX(1)}80%{opacity:1;transform:scaleX(-1)}82%,100%{opacity:0;transform:scaleX(-1)}}
+        @keyframes ${id}-tl{0%,100%{transform:rotate(0)}50%{transform:rotate(2deg)}}`,
+    },
+    {
+      id: 'watering', name: 'Watering a plant', tag: 'Alt: Break',
+      when: 'Tips a watering can over a little potted plant, which perks up and sways.',
+      sprite: {
+        front: `<g class="can">${r(21, 12, 4, 3, TEAL)}${r(25, 11, 1, 1, TEAL)}${r(26, 10, 1, 1, TEAL)}${r(21, 11, 2, 1, '#3E8F86')}</g>`,
+        over: `<g class="plant">${r(27, 15, 4, 3, '#C26A3D')}${r(27, 15, 4, 1, '#D98758')}
+          <g class="stem">${r(28.5, 11, 1, 4, GREEN)}${r(27, 12, 2, 1, GREEN)}${r(30, 11, 2, 1, GREEN)}${r(28, 10, 2, 1, '#7CC276')}</g></g>
+          <g class="drops">${[0, 0.25, 0.5].map(dl => r(27, 11, 1, 1, BLUE, ` class="drop" style="animation-delay:${d(dl)}"`)).join('')}</g>`,
+      },
+      css: id => `${blink(id, 3)}
+        $ .look{transform:translate(1px,0)}
+        $ .armR,$ .can{transform-origin:0% 100%;animation:${id}-tp ${d(3)} ease-in-out infinite}
+        $ .drops{opacity:0;animation:${id}-on ${d(3)} steps(1) infinite}
+        $ .drop{opacity:0;animation:${id}-dp ${d(0.75)} linear infinite}
+        @keyframes ${id}-on{0%,21.9%{opacity:0}22%,62%{opacity:1}62.1%,100%{opacity:0}}
+        $ .stem{transform-origin:50% 100%;animation:${id}-gr ${d(3)} ease-in-out infinite}
+        @keyframes ${id}-tp{0%,10%,75%,100%{transform:rotate(0)}22%,62%{transform:rotate(25deg)}}
+        @keyframes ${id}-dp{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(4px)}}
+        @keyframes ${id}-gr{0%,20%{transform:scaleY(.85) rotate(0)}55%{transform:scaleY(1.05) rotate(-4deg)}75%{transform:scaleY(1) rotate(4deg)}100%{transform:scaleY(.85) rotate(0)}}`,
+    },
+  ];
+
+  return { ANIMS, ALTS, sprite, base };
+})();
+</script>
+<script>
+{
+  const { ANIMS, ALTS, sprite, base } = window.CLAWD;
+  // In the plugin today, minus hop, which this plan drops.
+  const PLUGIN = ['idle', 'listening', 'thinking', 'writing', 'stretch', 'sleeping', 'searching', 'scrolling', 'wave'];
+  const ALL = [...ANIMS, ...ALTS].filter(a => a.id !== 'hop').map(a => ({ ...a, kind: PLUGIN.includes(a.id) ? 'plugin' : ALTS.includes(a) ? 'alt' : 'extra' }));
+  const BY = Object.fromEntries(ALL.map(a => [a.id, a]));
+
+  // The slim line's marks: orbs going round, the same few for every phase.
+  const orbit = (id, dur, dim) => `<svg class="mk-${id}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 11" role="img" aria-label="${id} mark"><style>
+    .mk-${id} g{transform-box:view-box;transform-origin:8px 5.5px;animation:mk-${id} ${dur}s cubic-bezier(.45,.05,.55,.95) infinite}
+    .mk-${id} g+g{animation-delay:-${(dur * 0.09).toFixed(2)}s} .mk-${id} g+g+g{animation-delay:-${(dur * 0.18).toFixed(2)}s}
+    @keyframes mk-${id}{to{transform:rotate(360deg)}}</style>
+    ${[[1.5, 1], [1.15, 0.7], [0.85, 0.45]].map(([r, o]) => `<g><circle cx="8" cy="2" r="${r}" fill="#D97757" opacity="${(o * dim).toFixed(2)}"/></g>`).join('')}</svg>`;
+  const MARKS = { orbit: { name: 'Orbit', svg: orbit('orbit', 1.4, 1) }, slow: { name: 'Slow orbit', svg: orbit('slow', 3.6, 0.6) } };
+
+  // Breaks: how long each lasts, every 30 s. An empty break state means no break at all.
+  const STATES = [
+    { id: 'opener', name: 'Wait opens', when: '0 to 9 s, the wave three times over', def: ['wave'], k: 'open', fit: [] },
+    { id: 'listening', name: 'Command or Monitor', when: 'From 9 s: any other command, or a Monitor', def: ['listening', 'bubblegum', 'yawn'], mark: 'orbit', fit: ['Alt: Listening'] },
+    { id: 'thinking', name: 'Agent, or test and build', when: 'From 9 s: a background agent, or a command that tests, builds, installs or deploys', def: ['thinking'], mark: 'orbit', fit: ['Alt: Thinking'] },
+    { id: 'writing', name: 'Agent writing code', when: 'From 9 s: an agent whose description reads like writing', def: ['writing', 'chalkboard'], mark: 'orbit', fit: ['Alt: Writing'] },
+    { id: 'searching', name: 'Search', when: 'From 9 s: rg, grep, find, "search", "explore"…', def: ['searching'], mark: 'orbit', fit: ['Alt: Searching'] },
+    { id: 'servers', name: 'Servers only', when: 'Only servers or watchers left, or a command past 10 min. Text reads "Running in background"', def: ['idle', 'pocketwatch'], mark: 'slow', fit: ['Alt: Idle'] },
+    { id: 'break-listening', name: 'Break from listening', when: '30 to 38 s, 60 to 68 s', def: [], k: 'break', of: 'listening', ms: 8, fit: ['Alt: Break'] },
+    { id: 'break-thinking', name: 'Break from thinking', when: '30 to 38 s, 60 to 68 s', def: [], k: 'break', of: 'thinking', ms: 8, fit: ['Alt: Break'] },
+    { id: 'break-writing', name: 'Break from writing', when: '30 to 34 s, 60 to 64 s', def: ['stretch'], k: 'break', of: 'writing', ms: 4, fit: ['Alt: Break'] },
+    { id: 'break-searching', name: 'Break from searching', when: '30 to 38 s, 60 to 68 s', def: [], k: 'break', of: 'searching', ms: 8, fit: ['Alt: Break'] },
+    { id: 'long', name: 'Long wait', when: 'From 90 s, for any task', def: ['scrolling'], mark: 'orbit', fit: ['Alt: Long wait'] },
+    { id: 'sleep', name: 'Very long wait', when: 'From 3 min until the wait ends', def: ['sleeping', 'nightcap', 'nodding'], mark: 'slow', fit: ['Alt: Sleeping'] },
+  ];
+  const SB = Object.fromEntries(STATES.map(s => [s.id, s]));
+  const BREAK = Object.fromEntries(STATES.filter(s => s.of).map(s => [s.of, s]));
+  const TASKS = [
+    { id: 'cmd', label: 'Command', text: 'Waiting on command: ./scripts/sync.sh', st: 'listening' },
+    { id: 'build', label: 'Test or build', text: 'Waiting on command: npm test', st: 'thinking' },
+    { id: 'agent', label: 'Agent', text: 'Waiting on agent: Review the auth flow', st: 'thinking' },
+    { id: 'write', label: 'Agent writing', text: 'Waiting on agent: Fix the login redirect', st: 'writing' },
+    { id: 'search', label: 'Search', text: 'Waiting on command: rg "TODO" src', st: 'searching' },
+    { id: 'servers', label: 'Servers only', text: 'Running in background: npm run dev', st: 'servers' },
+  ];
+  const END = 240, OPEN = 9;
+
+  const spr = a => {
+    const sc = `.cl-${a.id}`;
+    const css = (base + '\n' + a.css(a.id)).replace(/\$/g, sc).replace(/\s+/g, ' ');
+    return `<svg class="cl-${a.id}" xmlns="http://www.w3.org/2000/svg" viewBox="${a.wide ? '-8 0 48 22' : '0 0 32 22'}" shape-rendering="crispEdges" role="img" aria-label="${a.name}"><style>${css}</style>${sprite(a.sprite)}</svg>`;
+  };
+
+  // The plan: animations per state and the mark per phase, kept in this browser
+  const KEY = 'clawd-state-planner-v2';
+  const fresh = () => ({ anims: Object.fromEntries(STATES.map(s => [s.id, [...s.def]])), marks: Object.fromEntries(STATES.filter(s => s.mark).map(s => [s.id, s.mark])) });
+  let plan = fresh();
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s) for (const st of STATES) {
+      if (Array.isArray(s.anims?.[st.id])) plan.anims[st.id] = s.anims[st.id].filter(id => BY[id]);
+      if (st.mark && MARKS[s.marks?.[st.id]]) plan.marks[st.id] = s.marks[st.id];
+    }
+  } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch {} };
+
+  // Simulation
+  let t = 6, loop = Math.floor(Math.random() * 1e6), speed = 5, playing = true, task = TASKS[0];
+  const stateAt = x => {
+    if (x < OPEN) return 'opener';
+    if (x >= 180) return 'sleep';
+    if (x >= 90) return 'long';
+    const ts = task.st, b = BREAK[ts];
+    if (b && x >= 30 && x % 30 < b.ms && plan.anims[b.id].length) return b.id;
+    return ts;
+  };
+  // One pick per wait (a seeded hash, so scrubbing back shows the same one); a break picks again each time.
+  const animAt = (sid, x) => {
+    const list = plan.anims[sid];
+    if (!list.length) return null;
+    const key = `${sid}|${loop}|${SB[sid].k === 'break' ? Math.floor(x / 30) : 0}`;
+    let h = 2166136261;
+    for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return list[(h >>> 0) % list.length];
+  };
+  const phaseAt = x => x >= 180 ? 'sleep' : x >= 90 ? 'long' : task.st;
+  const clock = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+
+  const $ = id => document.getElementById(id);
+  let shown = {}, segKey = '';
+  const paint = () => {
+    const sid = stateAt(t), aid = animAt(sid, t), mk = plan.marks[phaseAt(t)];
+    if (shown.a !== aid) { shown.a = aid; $('pv').innerHTML = aid ? spr(BY[aid]) : '<span class="empty">No animation</span>'; }
+    if (shown.m !== mk) { shown.m = mk; $('mk').innerHTML = MARKS[mk].svg; }
+    $('pvText').textContent = $('mkText').textContent = task.text + '…';
+    $('pvTime').textContent = $('mkTime').textContent = clock(t);
+    $('now').innerHTML = `<b>${SB[sid].name}</b> · ${aid ? BY[aid].name : 'nothing set'} · slim line: ${MARKS[mk].name}`;
+    if (shown.s !== sid) { shown.s = sid; document.querySelectorAll('#rows tr').forEach(r => r.classList.toggle('cur', r.dataset.s === sid)); }
+    drawBar(sid);
+  };
+
+  // Timeline: runs of one state across the wait, for the task chosen
+  const drawBar = sid => {
+    const key = task.id + JSON.stringify(plan.anims);
+    if (key !== segKey) {
+      segKey = key;
+      const segs = [];
+      for (let x = 0; x < END; x += 0.5) {
+        const s = stateAt(x), last = segs[segs.length - 1];
+        if (last && last.s === s) last.e = x + 0.5; else segs.push({ s, b: x, e: x + 0.5 });
+      }
+      $('bar').innerHTML = segs.map(g => `<i data-s="${g.s}" data-b="${g.b}" data-e="${g.e}" class="k-${SB[g.s].k || (g.s === 'long' || g.s === 'sleep' ? g.s : 'task')}" style="width:${(g.e - g.b) / END * 100}%" title="${SB[g.s].name}, ${clock(g.b)} to ${clock(g.e)}"></i>`).join('') + '<span class="head-line" id="ph"></span>';
+    }
+    $('bar').querySelectorAll('i').forEach(i => i.classList.toggle('on', +i.dataset.b <= t && t < +i.dataset.e));
+    $('ph').style.left = `${t / END * 100}%`;
+    $('bar').setAttribute('aria-valuenow', Math.round(t));
+  };
+  $('ticks').innerHTML = [0, 30, 60, 90, 120, 180, 240].map(x => `<span style="left:${x / END * 100}%">${x < 120 ? x + ' s' : x / 60 + ' min'}</span>`).join('');
+  $('ticks').lastElementChild.style.transform = 'translateX(-100%)';
+  const seek = x => { t = Math.max(0, Math.min(END - 0.01, x)); paint(); };
+  $('bar').addEventListener('pointerdown', e => {
+    const box = $('bar').getBoundingClientRect();
+    const go = ev => seek((ev.clientX - box.left) / box.width * END);
+    go(e); $('bar').setPointerCapture(e.pointerId);
+    $('bar').onpointermove = ev => ev.buttons && go(ev);
+  });
+  $('bar').addEventListener('keydown', e => { if (e.key === 'ArrowRight') seek(t + 5); if (e.key === 'ArrowLeft') seek(t - 5); });
+
+  let prev = performance.now();
+  const tick = now => {
+    const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+    if (playing) { t += dt * speed; if (t >= END) { t = 0; loop++; } paint(); }
+    requestAnimationFrame(tick);
+  };
+
+  // Controls
+  const seg = (id, attr, on) => {
+    const el = $(id);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      on(b.dataset[attr], b);
+    });
+  };
+  $('tasks').innerHTML = TASKS.map((x, i) => `<button type="button" data-t="${x.id}" aria-pressed="${i === 0}">${x.label}</button>`).join('');
+  const setTask = id => { task = TASKS.find(x => x.id === id); $('tasks').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === id))); paint(); };
+  seg('tasks', 't', setTask);
+  seg('spds', 's', v => { speed = +v; });
+  $('roll').addEventListener('click', () => { loop++; t = 0; paint(); });
+  $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; prev = performance.now(); });
+
+  // Table
+  const chip = (sid, aid, i) => {
+    const a = BY[aid];
+    return `<span class="chip${a.kind === 'plugin' ? '' : ' alt'}"><span class="sp">${spr(a)}</span>${a.name}<button type="button" data-rm="${sid}" data-i="${i}" aria-label="Remove ${a.name} from ${SB[sid].name}">×</button></span>`;
+  };
+  const markCell = s => s.mark
+    ? `<span class="mkc"><span class="mk">${MARKS[plan.marks[s.id]].svg}</span><select data-mark="${s.id}" aria-label="Slim line mark for ${s.name}">${Object.entries(MARKS).map(([k, m]) => `<option value="${k}"${plan.marks[s.id] === k ? ' selected' : ''}>${m.name}</option>`).join('')}</select></span>`
+    : `<span class="empty">Keeps the phase's mark</span>`;
+  const emptyText = s => s.k === 'break' ? `No break: ${SB[s.of].name.toLowerCase()} keeps playing` : 'Nothing set: Clawd would show no animation';
+  const drawRows = () => {
+    $('rows').innerHTML = STATES.map(s => `<tr data-s="${s.id}"><td class="st"><b>${s.name}</b><small>${s.when}</small></td>
+      <td><div class="chips">${plan.anims[s.id].map((a, i) => chip(s.id, a, i)).join('') || `<span class="empty">${emptyText(s)}</span>`}<button type="button" class="add" data-add="${s.id}">+ Add</button></div></td>
+      <td>${markCell(s)}</td></tr>`).join('');
+    shown.s = null; paint();
+  };
+  const JUMP = { opener: [1], listening: [10, 'cmd'], thinking: [10, 'agent'], writing: [10, 'write'], searching: [10, 'search'], servers: [10, 'servers'], 'break-listening': [31, 'cmd'], 'break-thinking': [31, 'agent'], 'break-writing': [31, 'write'], 'break-searching': [31, 'search'], long: [100], sleep: [190] };
+  $('rows').addEventListener('click', e => {
+    if (e.target.closest('select')) return;
+    const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]');
+    if (rm) { const before = snap(); plan.anims[rm.dataset.rm].splice(+rm.dataset.i, 1); commit(); toast('Removed', before); return; }
+    if (add) { openPick(add.dataset.add); return; }
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const [x, tk] = JUMP[tr.dataset.s];
+    if (tk) setTask(tk);
+    seek(x);
+  });
+  $('rows').addEventListener('change', e => {
+    const s = e.target.closest('[data-mark]'); if (!s) return;
+    plan.marks[s.dataset.mark] = s.value; commit();
+  });
+
+  // Picker
+  let pickFor = null;
+  const opt = a => `<button type="button" class="op" data-a="${a.id}" aria-pressed="${plan.anims[pickFor].includes(a.id)}"><span class="sp">${spr(a)}</span>${a.name}</button>`;
+  const drawPick = () => {
+    const s = SB[pickFor];
+    const fit = ALL.filter(a => s.fit.includes(a.tag));
+    const groups = [['Suggested for this state', fit], ['In the plugin', ALL.filter(a => a.kind === 'plugin')], ['Alternatives', ALL.filter(a => a.kind === 'alt' && !fit.includes(a))], ['Sheet extras', ALL.filter(a => a.kind === 'extra')]];
+    $('pickT').textContent = s.name;
+    $('pickB').innerHTML = groups.filter(g => g[1].length).map(([h, l]) => `<div class="og"><span class="lab">${h}</span><div class="ops">${l.map(opt).join('')}</div></div>`).join('');
+  };
+  const openPick = sid => { pickFor = sid; drawPick(); $('pick').showModal(); };
+  $('pickB').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const list = plan.anims[pickFor], at = list.indexOf(b.dataset.a);
+    if (at >= 0) list.splice(at, 1); else list.push(b.dataset.a);
+    b.setAttribute('aria-pressed', String(at < 0));
+    commit();
+  });
+  $('pickDone').addEventListener('click', () => $('pick').close());
+  $('pick').addEventListener('click', e => { if (e.target === $('pick')) $('pick').close(); });
+
+  // Library
+  let filt = 'all';
+  const usedIn = id => STATES.filter(s => plan.anims[s.id].includes(id)).map(s => s.name);
+  const drawLib = () => {
+    $('lib').innerHTML = ALL.filter(a => filt === 'all' || a.kind === filt).map(a => {
+      const u = usedIn(a.id);
+      const tag = a.kind === 'plugin' ? 'In the plugin' : a.kind === 'alt' ? a.tag.replace('Alt: ', 'For ') : 'Sheet extra';
+      return `<article class="it"><div class="pit">${spr(a)}</div>
+        <div class="meta"><div class="nm"><b>${a.name}</b><span>${tag}</span></div><p>${a.when}</p>
+        ${u.length ? `<span class="used">Used in: ${u.join(', ')}</span>` : ''}
+        <select data-to="${a.id}" aria-label="Add ${a.name} to a state"><option value="">Add to a state…</option>${STATES.filter(s => !plan.anims[s.id].includes(a.id)).map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select></div></article>`;
+    }).join('');
+  };
+  seg('filt', 'f', v => { filt = v; drawLib(); });
+  $('lib').addEventListener('change', e => {
+    const s = e.target.closest('[data-to]'); if (!s || !s.value) return;
+    plan.anims[s.value].push(s.dataset.to); commit(); toast(`Added to ${SB[s.value].name}`, null);
+  });
+
+  // Undo, reset, copy
+  const snap = () => JSON.parse(JSON.stringify(plan));
+  const commit = () => { save(); drawRows(); drawLib(); };
+  let toastTimer;
+  const toast = (msg, before) => {
+    $('toastT').textContent = msg; $('undo').hidden = !before; $('toast').hidden = false;
+    $('undo').onclick = () => { plan = before; commit(); $('toast').hidden = true; };
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => ($('toast').hidden = true), 6000);
+  };
+  $('reset').addEventListener('click', () => { const before = snap(); plan = fresh(); commit(); toast('Reset to the agreed plan', before); });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(plan, null, 2)); toast('Copied the plan as JSON', null); }
+    catch { toast('Copy was blocked by the browser', null); }
+  });
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; $('play').textContent = 'Play'; document.body.classList.add('still'); }
+  drawRows(); drawLib(); paint();
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

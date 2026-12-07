@@ -19,10 +19,14 @@ const html = readFileSync(join(root, 'sheet/clawd-animations.html'), 'utf8')
 
 // The sheet's own definitions: everything in its script before it touches the page.
 const script = html.slice(html.indexOf('(() => {') + '(() => {'.length, html.indexOf('const sheet ='))
-const sheet = new Function(`${script}; return { ANIMS, base, blink, sprite, d };`)()
-const { ANIMS, base, blink, sprite } = sheet
+const sheet = new Function(`${script}; return { ANIMS, ALTS, base, blink, sprite, d };`)()
+const { ANIMS, ALTS, base, blink, sprite } = sheet
 
-const USED = ['idle', 'listening', 'thinking', 'writing', 'stretch', 'hop', 'sleeping', 'searching', 'scrolling', 'wave']
+// The plan's animations (hooks/choreography.ts PLAN): the main set, then the alternatives it picks from.
+const USED = [
+  'idle', 'listening', 'thinking', 'writing', 'stretch', 'sleeping', 'searching', 'scrolling', 'wave',
+  'bubblegum', 'yawn', 'chalkboard', 'pocketwatch', 'nightcap', 'nodding',
+]
 const SHARED = ['writing', 'stretch']
 
 // What each animation takes away when it ends, and where it goes.
@@ -30,7 +34,6 @@ const SHARED = ['writing', 'stretch']
 // exit that starts from a pose other than standing.
 const OUT = {
   idle: {},
-  hop: {},
   wave: {},
   listening: { keep: a => ({ front: a.sprite.front }), to: 'translateY(-3px)', from: closedEyes },
   thinking: { keep: a => ({ fx: a.sprite.fx }), to: 'translate(2px,-2px) scale(.5)' },
@@ -38,13 +41,24 @@ const OUT = {
   stretch: { keep: a => ({ over: a.sprite.over }), to: 'translateY(2px)' },
   searching: { keep: a => ({ front: a.sprite.front }), to: 'translate(1px,3px) rotate(20deg)', from: () => '$ .bigeye{opacity:0}' },
   scrolling: { keep: a => ({ front: a.sprite.front }), to: 'translateY(4px)' },
-  sleeping: { from: id => `${closedEyes(id)}
+  bubblegum: { keep: a => ({ front: a.sprite.front }), to: 'scale(.2)' },
+  yawn: {},
+  chalkboard: { keep: a => ({ over: a.sprite.over }), to: 'translateY(2px)' },
+  pocketwatch: { keep: a => ({ front: a.sprite.front }), to: 'scale(.3)' },
+  nodding: {},
+  sleeping: { from: wakeUp },
+  nightcap: { keep: a => ({ front: a.sprite.front }), to: 'translateY(-3px)', from: wakeUp },
+}
+
+// Clawd wakes from sleep: eyes open, and the slump eases back to standing.
+function wakeUp(id) {
+  return `${closedEyes(id)}
     $ .eyes-c{animation:${id}-oc .7s steps(1) both,${id}-we .35s ease-out both}
     @keyframes ${id}-we{from{transform:translateY(1px)}to{transform:none}}
     $ .jumper{animation:${id}-wj .7s ease-out both} $ .leg{animation:${id}-wl .7s ease-out both} $ .tilt{animation:${id}-wt .7s ease-out both}
     @keyframes ${id}-wj{from{transform:translateY(1px)}to{transform:none}}
     @keyframes ${id}-wl{from{transform:scaleY(.5)}to{transform:none}}
-    @keyframes ${id}-wt{from{transform:rotate(-4deg)}to{transform:none}}` },
+    @keyframes ${id}-wt{from{transform:rotate(-4deg)}to{transform:none}}`
 }
 
 // Eyes that start shut and open halfway through the exit.
@@ -155,8 +169,9 @@ function finishing(a, oid, skip) {
   return { css: [...rules, ...extra].join('\n'), parts }
 }
 
+// Wraps each prop's drawing; flags such as `walk: true` pass through as they are.
 const wrap = (parts, cls) =>
-  Object.fromEntries(Object.entries(parts).filter(([, v]) => v).map(([k, v]) => [k, `<g class="${cls}">${v}</g>`]))
+  Object.fromEntries(Object.entries(parts).filter(([, v]) => v).map(([k, v]) => [k, typeof v === 'string' ? `<g class="${cls}">${v}</g>` : v]))
 
 function svg(key, name, css, body) {
   const scope = `#clawd-${key.replace('~', '-on')}`
@@ -168,14 +183,14 @@ function svg(key, name, css, body) {
 const frames = {}
 const exits = {}
 for (const id of USED) {
-  const a = ANIMS.find(x => x.id === id)
+  const a = [...ANIMS, ...ALTS].find(x => x.id === id)
   if (!a) throw new Error(`the sheet has no animation "${id}"`)
   const name = a.name.toLowerCase()
   const props = a.sprite ?? {}
 
-  // Idle and sleep start without the entrance squash: idle brings nothing in, and Clawd
+  // Idle and the sleeps start without the entrance squash: idle brings nothing in, and Clawd
   // sinks into sleep rather than bouncing into it.
-  frames[id] = svg(id, name, `${a.css(id)}\n${ENTER(id, !['idle', 'sleeping'].includes(id))}\n${arriving(a, id)}`, `<g class="enter">${sprite(wrap(props, 'pin'))}</g>`)
+  frames[id] = svg(id, name, `${a.css(id)}\n${ENTER(id, !['idle', 'sleeping', 'nightcap', 'nodding'].includes(id))}\n${arriving(a, id)}`, `<g class="enter">${sprite(wrap(props, 'pin'))}</g>`)
   if (SHARED.includes(id)) frames[`${id}~`] = svg(`${id}~`, name, a.css(`${id}-on`), sprite(props))
 
   const out = OUT[id]

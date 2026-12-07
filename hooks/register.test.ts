@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { isFinalAnswer, keepAnswer } from './answers'
-import { isAmbient, markFor, nextFrame, pickAnimation, taskAnimation } from './choreography'
+import { isAmbient, markFor, nextFrame, OPENER_MS, pick, pickAnimation, PLAN, taskAnimation } from './choreography'
 import { between, drawing, eased, exitFrame, inPhase, slots } from './drawing'
 import { among, describeTask, describeWaiting, field, finishedTasks, names, queuedText, shownTask, stepPick } from './tasks'
 import { EXITS, SPRITES } from './sprites'
@@ -29,12 +29,12 @@ test('servers and watchers run alongside; Claude does not wait on them', () => {
   // Agents and monitors are always waited on; any command running past ten minutes is not.
   expect(isAmbient({ ...agentThink, command: 'npm run dev' })).toBe(false)
   expect(isAmbient({ ...shell, command: 'npm test' }, 11 * 60_000)).toBe(true)
-  // Only servers running: Clawd idles after the opener, then gets bored and sleeps as usual.
-  expect(pickAnimation([server], 1000, 'wave')).toBe('wave')
-  expect(pickAnimation([server], 10_000, 'wave')).toBe('idle')
-  expect(pickAnimation([server], 2 * 60_000, 'wave')).toBe('scrolling')
+  // Only servers running: Clawd idles (or checks the watch) after the opener, then gets bored and sleeps as usual.
+  expect(pickAnimation([server], 1000)).toBe('wave')
+  expect(PLAN.servers).toContain(pickAnimation([server], 10_000))
+  expect(pickAnimation([server], 2 * 60_000)).toBe('scrolling')
   // A wait alongside a server leads, even when the server started later.
-  expect(pickAnimation([agentWrite, server], 10_000, 'wave')).toBe('writing')
+  expect(PLAN.writing).toContain(pickAnimation([agentWrite, server], 10_000))
 })
 
 test('picks an animation from the task', () => {
@@ -48,24 +48,46 @@ test('picks an animation from the task', () => {
   expect(taskAnimation({ ...shell, hint: 'Wait for the release sleep 200' })).toBe('listening')
 })
 
-test('opens, takes idle breaks, gets bored and falls asleep over time', () => {
-  expect(pickAnimation([shell], 0, 'wave')).toBe('wave')
-  expect(pickAnimation([shell], 1000, 'hop')).toBe('hop')
-  expect(pickAnimation([shell], 10_000, 'wave')).toBe('listening')
-  expect(pickAnimation([shell], 31_000, 'wave')).toBe('idle')
-  expect(pickAnimation([agentThink], 31_000, 'wave')).toBe('idle')
-  expect(pickAnimation([agentThink], 37_000, 'wave')).toBe('idle')
-  expect(pickAnimation([agentThink], 39_000, 'wave')).toBe('thinking')
-  expect(pickAnimation([shell, agentWrite], 10_000, 'wave')).toBe('writing')
-  expect(pickAnimation([shell], 80_000, 'wave')).toBe('listening')
-  expect(pickAnimation([shell], 90_000, 'wave')).toBe('scrolling')
-  expect(pickAnimation([agentWrite], 2 * 60_000, 'wave')).toBe('scrolling')
-  expect(pickAnimation([shell], 4 * 60_000, 'wave')).toBe('sleeping')
+test('opens with three waves, gets bored and falls asleep over time', () => {
+  expect(OPENER_MS).toBe(9000)
+  expect(pickAnimation([shell], 0)).toBe('wave')
+  expect(pickAnimation([shell], 8900)).toBe('wave')
+  expect(PLAN.listening).toContain(pickAnimation([shell], 9000))
+  expect(pickAnimation([agentThink], 10_000)).toBe('thinking')
+  expect(pickAnimation([search], 10_000)).toBe('searching')
+  expect(PLAN.writing).toContain(pickAnimation([shell, agentWrite], 10_000))
+  expect(pickAnimation([shell], 90_000)).toBe('scrolling')
+  expect(pickAnimation([agentWrite], 2 * 60_000)).toBe('scrolling')
+  expect(PLAN.sleep).toContain(pickAnimation([shell], 4 * 60_000))
+})
+
+test('no idle breaks: listening, thinking and searching keep playing', () => {
+  for (const t of [31_000, 37_000, 61_000]) {
+    expect(pickAnimation([agentThink], t)).toBe('thinking')
+    expect(pickAnimation([search], t)).toBe('searching')
+    expect(pickAnimation([shell], t, 7)).toBe(pickAnimation([shell], 10_000, 7))
+  }
 })
 
 test('a break from writing is a stretch at the laptop', () => {
-  expect(pickAnimation([agentWrite], 31_000, 'wave')).toBe('stretch')
-  expect(pickAnimation([agentWrite], 35_000, 'wave')).toBe('writing')
+  expect(pickAnimation([agentWrite], 31_000)).toBe('stretch')
+  expect(PLAN.writing).toContain(pickAnimation([agentWrite], 35_000))
+  expect(pickAnimation([agentWrite], 61_000)).toBe('stretch')
+})
+
+test('each state picks one animation per wait and keeps it', () => {
+  // The same wait always picks the same, tick after tick.
+  for (const seed of [0, 1, 12_345, 1_700_000_000_000]) {
+    const first = pickAnimation([shell], 10_000, seed)
+    for (const t of [12_000, 29_000, 45_000, 80_000]) expect(pickAnimation([shell], t, seed)).toBe(first)
+    const asleep = pickAnimation([shell], 3 * 60_000, seed)
+    expect(pickAnimation([shell], 10 * 60_000, seed)).toBe(asleep)
+  }
+  // Across waits, every animation in a pool turns up.
+  const seen = new Set(Array.from({ length: 60 }, (_, i) => pick('listening', i * 1000)))
+  expect([...seen].sort()).toEqual([...PLAN.listening].sort())
+  // A state with nothing to pick falls back to idle.
+  expect(pick('break-thinking', 0)).toBe('idle')
 })
 
 test('every switch passes through an exit, except between shared props', () => {
@@ -113,8 +135,9 @@ test('an exit eases each part from where the loop had it, straight to standing',
   const poses = [...exitFrame('listening-out', 0).svg.matchAll(/from\{transform:([^}]*)\}/g)].map(m => m[1] ?? '')
   expect(poses.length).toBeGreaterThan(5)
   expect(poses.every(standing)).toBe(true)
-  // Searching cut in while Clawd stands forward at the glass (32% to 66%): it eases back from there.
-  expect(exitFrame('searching-out', 2000).svg).toContain('from{transform:translateX(4px)}')
+  // Searching cut in while Clawd scuttles forward to the glass: it eases back from there.
+  const ahead = /searching-out-s0\{from\{transform:translateX\(([\d.]+)px\)\}/.exec(exitFrame('searching-out', 2000).svg)
+  expect(Number(ahead?.[1])).toBeGreaterThan(2)
   // Doom scrolling's thumb is mid-flick at 12%: the arm comes back from there, not from its grip.
   expect(exitFrame('scrolling-out', 480).svg).toContain('from{transform:translate(-3px,1px)}')
 })
@@ -193,27 +216,27 @@ test('the band shows the picked task until the tasks change', () => {
 test('describes one task, and Clawd follows the task shown', () => {
   expect(describeTask(agentThink)).toBe('Waiting on agent: Review the plan')
   expect(describeTask(server)).toBe('Running in background: Start the dev server')
-  expect(pickAnimation([agentWrite, search], 10_000, 'wave', undefined, agentWrite)).toBe('writing')
-  expect(pickAnimation([agentWrite, search], 10_000, 'wave')).toBe('searching')
-  expect(pickAnimation([agentWrite, server], 10_000, 'wave', undefined, server)).toBe('idle')
+  expect(PLAN.writing).toContain(pickAnimation([agentWrite, search], 10_000, 0, undefined, agentWrite))
+  expect(pickAnimation([agentWrite, search], 10_000)).toBe('searching')
+  expect(PLAN.servers).toContain(pickAnimation([agentWrite, server], 10_000, 0, undefined, server))
   // The opener, boredom and sleep do not depend on the task.
-  expect(pickAnimation([agentWrite], 1000, 'hop', undefined, agentWrite)).toBe('hop')
-  expect(pickAnimation([agentWrite], 4 * 60_000, 'wave', undefined, agentWrite)).toBe('sleeping')
+  expect(pickAnimation([agentWrite], 1000, 0, undefined, agentWrite)).toBe('wave')
+  expect(pickAnimation([agentWrite], 4 * 60_000, 3)).toBe(pickAnimation([search], 4 * 60_000, 3))
 })
 
-test('the slim band has a mark for every kind of task', async () => {
-  for (const item of [agentThink, agentWrite, monitor]) {
+test('the slim band shows an orbit while work runs, a slow one for servers and sleep', async () => {
+  for (const item of [agentThink, agentWrite, monitor, search, server]) {
     expect(MINIS[markFor(item)]).toBeTruthy()
   }
-  expect(markFor(agentWrite)).toBe('writing')
-  expect(markFor(monitor)).toBe('listening')
+  expect(markFor(agentWrite)).toBe('orbit')
+  expect(markFor(monitor)).toBe('orbit')
+  expect(markFor(server)).toBe('slow')
   // The mark follows the long phases and skips the brief ones: no opener, no break.
-  expect(markFor(shell, undefined, 1000)).toBe('listening')
-  expect(markFor(agentWrite, undefined, 31_000)).toBe('writing')
-  expect(markFor(shell, undefined, 90_000)).toBe('scrolling')
-  expect(markFor(shell, undefined, 4 * 60_000)).toBe('sleeping')
-  expect(MINIS.scrolling).toBeTruthy()
-  expect(MINIS.sleeping).toBeTruthy()
+  expect(markFor(shell, undefined, 1000)).toBe('orbit')
+  expect(markFor(agentWrite, undefined, 31_000)).toBe('orbit')
+  expect(markFor(shell, undefined, 90_000)).toBe('orbit')
+  expect(markFor(shell, undefined, 4 * 60_000)).toBe('slow')
+  expect(Object.keys(MINIS).sort()).toEqual(['orbit', 'slow'])
 })
 
 test('the desktop band draws, opens and shrinks, and steps through tasks', async ($, on) => {
@@ -241,12 +264,12 @@ test('the desktop band draws, opens and shrinks, and steps through tasks', async
   await ui.press({ key: 'toggle' })
   expect(await sizes()).toContain(32)
   expect(await sizes()).not.toContain(80)
-  // The slim band draws the shown task's abstract mark, not Clawd, and it follows the task.
+  // The slim band draws the orbit mark, not Clawd, whichever task it shows.
   const sources = async () => (await ui.findAll({ type: 'Svg' })).map(s => String(s.props.source)).join(' ')
-  expect(await sources()).toContain('mini-thinking')
+  expect(await sources()).toContain('mini-orbit')
   expect(await sources()).not.toContain('clawd-')
   await ui.press({ key: 'next' })
-  expect(await sources()).toContain('mini-listening')
+  expect(await sources()).toContain('mini-orbit')
   await ui.press({ key: 'toggle' })
   expect(await sizes()).toContain(80)
 })

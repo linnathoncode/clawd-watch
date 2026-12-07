@@ -3,7 +3,7 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Answers, Pick, Scene, Screen, View, WaitItem } from '../types'
 import { keepAnswer, isFinalAnswer } from './answers'
-import { markFor, nextFrame, pickAnimation } from './choreography'
+import { markFor, nextFrame, OPENER_MS, pick, pickAnimation } from './choreography'
 import { EXIT_SLACK_MS, exitFrame, slots } from './drawing'
 import { MINIS } from './minis'
 import { describeTask, describeWaiting, field, finishedTasks, names, queuedText, short, shownTask, stepPick } from './tasks'
@@ -64,17 +64,18 @@ async function sweep($: EngineInterface, now: number): Promise<void> {
 }
 
 // Claude went quiet with work running. A quiet stretch already under way carries on, so
-// a wake-up does not replay the opener or restart the break and sleep timers; a task
-// ending inside one gives a hop, then Clawd moves on to what is left.
+// a wake-up does not replay the opener or restart the break and sleep timers. A task ending
+// inside one restarts its clock just past the opener: Clawd wakes from boredom or sleep and
+// goes back to the task that is left (with fresh picks), without waving again.
 async function quiet($: EngineInterface, taskEnded: boolean): Promise<void> {
   const current = await read($, scene)
   if (current && !taskEnded) return
-  const since = await $.clock.now()
-  const opener: Scene['opener'] = taskEnded ? 'hop' : 'wave'
-  await update($, scene, () => ({ since, opener }))
-  // A fresh stretch shows its opener at once; one carried on reaches it through an exit.
+  const now = await $.clock.now()
+  const since = current ? now - OPENER_MS : now
+  await update($, scene, (): Scene => ({ since }))
+  // A fresh stretch shows its opener at once; one carried on reaches its new animation through an exit.
   if (!current) {
-    await update($, screen, (): Screen => ({ frame: opener, since, elapsed: 0, slot: 0 }))
+    await update($, screen, (): Screen => ({ frame: pick('opener', since), since, elapsed: 0, slot: 0 }))
   }
 }
 
@@ -88,7 +89,7 @@ async function trace($: EngineInterface, note?: string): Promise<void> {
   const now = await $.clock.now()
   const items = await read($, waiting)
   const current = await read($, scene)
-  const state = `frame=${(await read($, screen)).frame} scene=${current ? `${current.opener}@${Math.round((now - current.since) / 1000)}s` : 'none'} waiting=[${items.map(i => i.label).join(' | ')}]`
+  const state = `frame=${(await read($, screen)).frame} scene=${current ? `@${Math.round((now - current.since) / 1000)}s` : 'none'} waiting=[${items.map(i => i.label).join(' | ')}]`
   // The scene's age moves every tick: only the rest of the state counts as a change.
   const key = state.replace(/@\d+s/, '')
   if (!note && key === traced.last) return
@@ -104,7 +105,7 @@ async function trace($: EngineInterface, note?: string): Promise<void> {
 const PERSON: readonly string[] = ['composer', 'bridge', 'sdk']
 
 export const register: Register = on => {
-  // Set when a task ends, so the next quiet moment opens with a hop instead of a wave.
+  // Set when a task ends, so the next quiet moment hands over to what is left instead of carrying on.
   let taskEnded = false
   // Set while Claude works: Clawd is hidden then, so it holds its frame until Claude is quiet.
   let busy = false
@@ -164,7 +165,7 @@ export const register: Register = on => {
       if (current && items.length === 0) await update($, scene, () => null)
       if (!current || items.length === 0 || busy) return
       const t = await $.clock.now()
-      const target = pickAnimation(items, t - current.since, current.opener, t, shownTask(items, await read($, picked), t))
+      const target = pickAnimation(items, t - current.since, current.since, t, shownTask(items, await read($, picked), t))
       const playing = await read($, screen)
       const now = playing.frame
       // An exit runs until its props have left and Clawd stands.
@@ -287,7 +288,7 @@ export const register: Register = on => {
     const playing = await read($, screen)
     const layers = compact ? [] : slots(playing)
     const since = (await read($, scene))?.since ?? now
-    const mark = compact ? (MINIS[markFor(lead, now, now - since)] ?? MINIS.idle) : undefined
+    const mark = compact ? MINIS[markFor(lead, now, now - since)] : undefined
     const { Box, Text, Svg, Button } = $.ui.resolve(e)
 
     const toggle = () => {

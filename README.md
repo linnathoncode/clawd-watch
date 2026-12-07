@@ -10,30 +10,30 @@ Claude is waiting on, for example `Waiting on command: npm test… (+1 more)`. I
 work finishes and Claude picks the conversation back up. clawd-watch also outlines each turn's
 [final answer](#final-answer-mark) in the transcript.
 
-What Clawd does depends on the work and on how long the wait has run:
+What Clawd does depends on the work and on how long the wait has run. Where a row has more than one
+animation, Clawd picks one at random when the wait starts and keeps it until that part of the wait ends:
 
 | When | Clawd | |
 | --- | --- | --- |
-| Claude goes quiet | waves (or hops, if a task just finished) | <img src="docs/previews/wave.svg" width="96" alt="Clawd waving"> |
-| a command or Monitor is running | listens to music on headphones | <img src="docs/previews/listening.svg" width="96" alt="Clawd listening on headphones"> |
+| Claude goes quiet | waves three times | <img src="docs/previews/wave.svg" width="96" alt="Clawd waving"> |
+| a command or Monitor is running | listens to music on headphones, blows bubble gum, or yawns | <img src="docs/previews/listening.svg" width="96" alt="Clawd listening on headphones"> <img src="docs/previews/bubblegum.svg" width="96" alt="Clawd blowing bubble gum"> <img src="docs/previews/yawn.svg" width="96" alt="Clawd yawning"> |
 | the newest task is a command that tests, builds, installs or deploys | thinks | <img src="docs/previews/thinking.svg" width="96" alt="Clawd thinking"> |
 | the newest task is a search (`rg`, `grep`, `find`, "search…") | peers through a magnifier | <img src="docs/previews/searching.svg" width="96" alt="Clawd searching with a magnifier"> |
-| a background agent is writing or fixing code | types on a laptop | <img src="docs/previews/writing.svg" width="96" alt="Clawd typing on a laptop"> |
+| a background agent is writing or fixing code | types on a laptop, or writes on a chalkboard | <img src="docs/previews/writing.svg" width="96" alt="Clawd typing on a laptop"> <img src="docs/previews/chalkboard.svg" width="96" alt="Clawd writing on a chalkboard"> |
 | a background agent is doing anything else | thinks | <img src="docs/previews/thinking.svg" width="96" alt="Clawd thinking"> |
-| only servers or watchers are running (`npm run dev`, `vite`, `docker compose up`, `tail -f`, or any command past 10 minutes) | idles, and the text says `Running in background` instead of `Waiting on` | <img src="docs/previews/idle.svg" width="96" alt="Clawd idling"> |
-| every 30 seconds | takes a break: a stretch at the laptop while writing, a head scratch otherwise | <img src="docs/previews/stretch.svg" width="96" alt="Clawd stretching at the laptop"> |
+| only servers or watchers are running (`npm run dev`, `vite`, `docker compose up`, `tail -f`, or any command past 10 minutes) | idles or checks a pocket watch, and the text says `Running in background` instead of `Waiting on` | <img src="docs/previews/idle.svg" width="96" alt="Clawd idling"> <img src="docs/previews/pocketwatch.svg" width="96" alt="Clawd checking a pocket watch through a monocle"> |
+| every 30 seconds, while writing | takes a break and stretches at the laptop | <img src="docs/previews/stretch.svg" width="96" alt="Clawd stretching at the laptop"> |
 | after 90 seconds | gets bored and doom-scrolls on a phone | <img src="docs/previews/scrolling.svg" width="96" alt="Clawd scrolling on a phone"> |
-| after 3 minutes | falls asleep | <img src="docs/previews/sleeping.svg" width="96" alt="Clawd asleep"> |
+| after 3 minutes | falls asleep, in a nightcap, or nodding off | <img src="docs/previews/sleeping.svg" width="96" alt="Clawd asleep"> <img src="docs/previews/nightcap.svg" width="96" alt="Clawd asleep in a nightcap"> <img src="docs/previews/nodding.svg" width="96" alt="Clawd nodding off"> |
 
 In the desktop app, hovering the band shows a few more controls:
 
 - **︾ / ︽** at the right end of the band shrinks the card to a slim line, or opens it again.
-  The slim line swaps Clawd for a small abstract mark for the kind of task: an equaliser for commands
-  and monitors, three dots for thinking, lines being written for a writing agent, a sweeping ring for
-  a search, a slow pulse for servers. Like Clawd, it moves on as the wait grows long: a phone
-  scrolling after 90 seconds, drifting z's after 3 minutes. The choice is kept for new sessions.
+  The slim line swaps Clawd for three clay dots circling: quick while work runs, slower and dimmer
+  when only servers are left or after 3 minutes, when Clawd would be asleep. The choice is kept for
+  new sessions.
 - **‹ ›** step through the tasks when there is more than one. A `1/3` counter beside the text says
-  which one is shown, and Clawd (or the mark) follows the task shown. When a task starts or ends,
+  which one is shown, and Clawd follows the task shown. When a task starts or ends,
   the band goes back to the newest one.
 
 ## Final answer mark
@@ -98,16 +98,25 @@ claude plugin test .
 ```
 
 The hooks module is `hooks/register.tsx`. It keeps the atoms, engine hooks and UI; the rules live beside it in `hooks/choreography.ts` (which animation plays, and when), `hooks/drawing.ts` (frame to SVG, and exits), `hooks/tasks.ts` (task labels and end notices) and `hooks/answers.ts` (final answers). The animations are drawn in `sheet/clawd-animations.html`
-(open it in a browser to see them all); `hooks/sprites.ts` is built from it:
+(open it in a browser to see them all, alternatives included); `hooks/sprites.ts` is built from it, with
+the animations `PLAN` in `hooks/choreography.ts` picks from:
 
 ```bash
 node scripts/build-sprites.mjs
 ```
 
-The slim band's marks are drawn in `sheet/minis.js`; `hooks/minis.ts` is built from it:
+The slim band's two marks are drawn in `sheet/minis.js`; `hooks/minis.ts` is built from it:
 
 ```bash
 node scripts/build-minis.mjs
+```
+
+`sheet/states.html` is a planner for which animations each state picks from: a table of the
+states, a library of every drawing, and a simulated wait that plays the plan in both the full card
+and the slim line. It is built from `sheet/states.src.html` and the animation sheet:
+
+```bash
+node scripts/build-states.mjs
 ```
 
 The build also writes this README's previews (`docs/previews`) and `sheet/frames.js` for

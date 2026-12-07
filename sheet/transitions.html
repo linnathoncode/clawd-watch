@@ -137,7 +137,8 @@
 <script src="frames.js"></script>
 <script>
 (() => {
-  const ANIMS = ['listening', 'thinking', 'writing', 'searching', 'idle', 'stretch', 'wave', 'hop', 'scrolling', 'sleeping']
+  const ANIMS = ['listening', 'thinking', 'writing', 'searching', 'idle', 'stretch', 'wave', 'scrolling', 'sleeping',
+    'bubblegum', 'yawn', 'chalkboard', 'pocketwatch', 'nightcap', 'nodding']
   const SHARED = ['writing', 'stretch']
   const GLOW_MS = 1100
 
@@ -215,31 +216,30 @@
   }
 
   // Each step is [animation, ticks it plays once it is on screen]. Holds follow the plugin's
-  // timings: the opener runs 2.5 s, a stretch break 4 s and an idle break 8 s.
+  // timings: the opener waves three times over 9 s and a stretch break runs 4 s.
   const GROUPS = [
     {
       title: 'Openers',
-      note: 'When Claude goes quiet with work running, Clawd waves, or hops if a task just ended, then settles into the task.',
+      note: 'When Claude goes quiet with work running, Clawd waves three times, then settles into the task (one of its animations, picked at random for the wait).',
       cards: [
-        ...['listening', 'thinking', 'writing', 'searching'].map(t => ({ steps: [['wave', 3], [t, 5]], why: 'wait begins' })),
-        ...['listening', 'thinking', 'writing', 'searching'].map(t => ({ steps: [['hop', 3], [t, 5]], why: 'a task just ended' })),
+        ...['listening', 'thinking', 'writing', 'searching'].map(t => ({ steps: [['wave', 9], [t, 5]], why: 'wait begins' })),
+        ...[['listening', 'bubblegum'], ['listening', 'yawn'], ['writing', 'chalkboard']].map(([, t]) => ({ steps: [['wave', 9], [t, 5]], why: 'other pick' })),
       ],
     },
     {
       title: 'Breaks',
-      note: 'Every 30 s the task takes a break. Writing stretches at the laptop; the rest put their prop down and scratch their head.',
+      note: 'Every 30 s writing takes a break and stretches at the laptop. The other tasks take no break for now: their animation keeps playing.',
       cards: [
         { steps: [['writing', 4], ['stretch', 4], ['writing', 4]], why: 'laptop stays' },
-        { steps: [['thinking', 4], ['idle', 8], ['thinking', 4]], why: 'head scratch' },
-        { steps: [['searching', 4], ['idle', 8], ['searching', 4]], why: 'head scratch' },
-        { steps: [['listening', 4], ['idle', 8], ['listening', 4]], why: 'head scratch' },
       ],
     },
     {
       title: 'Task changes',
-      note: 'A finished task brings a hop at the next quiet moment. A new task becomes the lead, since the newest one leads.',
+      note: 'A finished task hands over to what is left, with no opener. A new task becomes the lead, since the newest one leads.',
       cards: [
-        ...['writing', 'thinking', 'searching', 'listening'].map(f => ({ steps: [[f, 4], ['hop', 3], ['listening', 4]], why: 'task ended' })),
+        ...['writing', 'thinking', 'searching'].map(f => ({ steps: [[f, 4], ['listening', 4]], why: 'task ended' })),
+        { steps: [['listening', 4], ['idle', 5]], why: 'only servers left' },
+        { steps: [['idle', 4], ['pocketwatch', 5]], why: 'servers pick' },
         { steps: [['listening', 4], ['writing', 5]], why: 'agent started' },
         { steps: [['writing', 4], ['thinking', 5]], why: 'newest task' },
         { steps: [['thinking', 4], ['searching', 5]], why: 'newest task' },
@@ -248,12 +248,12 @@
     },
     {
       title: 'Boredom and sleep',
-      note: 'After 90 seconds Clawd gets bored and scrolls on a phone, from whatever is showing. After 3 minutes the phone goes away and Clawd falls asleep, and wakes with the next wave or hop.',
+      note: 'After 90 seconds Clawd gets bored and scrolls on a phone, from whatever is showing. After 3 minutes the phone goes away and Clawd falls asleep. A prompt wakes it with a wave; a task ending wakes it straight into what is left.',
       cards: [
         ...['listening', 'thinking', 'writing', 'searching', 'idle', 'stretch'].map(f => ({ steps: [[f, 4], ['scrolling', 6]], why: '90 s in' })),
-        { steps: [['scrolling', 5], ['sleeping', 6]], why: '3 min in' },
-        { steps: [['sleeping', 5], ['wave', 3], ['listening', 4]], why: 'you prompt again' },
-        { steps: [['sleeping', 5], ['hop', 3], ['listening', 4]], why: 'task ended' },
+        ...['sleeping', 'nightcap', 'nodding'].map(t => ({ steps: [['scrolling', 5], [t, 6]], why: '3 min in' })),
+        { steps: [['sleeping', 5], ['wave', 9], ['listening', 4]], why: 'you prompt again' },
+        { steps: [['nightcap', 5], ['writing', 4]], why: 'task ended' },
       ],
     },
   ]
@@ -375,7 +375,7 @@
   for (const sel of [from, to]) sel.innerHTML = ANIMS.map(a => `<option>${a}</option>`).join('')
   from.value = 'listening'
   to.value = 'idle'
-  const hold = a => (a === 'wave' || a === 'hop' ? 3 : 5)
+  const hold = a => (a === 'wave' ? 9 : 5)
   const pairSteps = () => [[from.value, hold(from.value)], [to.value, hold(to.value)], ...(back.checked ? [[from.value, hold(from.value)]] : [])]
   const custom = new Player(pairSteps())
   custom.el.classList.add('focus')

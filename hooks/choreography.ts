@@ -1,9 +1,10 @@
 // Which animation Clawd plays while Claude waits, and when: the task-to-animation rules,
-// the opener, breaks, scrolling and sleep, and how one loop hands over to the next.
-import type { AnimId, Frame, Scene, WaitItem } from '../types'
+// the opener, breaks, scrolling and sleep, the pick among each state's animations, and how
+// one loop hands over to the next.
+import type { AnimId, Frame, Mark, Phase, State, WaitItem } from '../types'
 
 // Timings for the animation Clawd shows while Claude waits, in milliseconds.
-const OPENER_MS = 2500 // wave (or hop, if a task just finished) when the wait begins
+export const OPENER_MS = 9000 // the wave, three times over, when the wait begins
 
 const SCROLL_AFTER_MS = 90 * 1000 // a long wait bores Clawd: out comes the phone
 
@@ -11,22 +12,57 @@ const SLEEP_AFTER_MS = 3 * 60 * 1000 // a longer one sends Clawd to sleep
 
 const BREAK_EVERY_MS = 30 * 1000 // now and then, a short break
 
-// The break each task takes, and how long it lasts: the exit into it plus one whole
-// cycle of the break animation.
-const BREAKS: Partial<Record<AnimId, { anim: AnimId; ms: number }>> = {
-  writing: { anim: 'stretch', ms: 4000 }, // the laptop stays, so there is no exit
-  thinking: { anim: 'idle', ms: 8000 },
-  searching: { anim: 'idle', ms: 8000 },
-  listening: { anim: 'idle', ms: 8000 },
+// The animations each state picks from (the plan worked out in the state planner,
+// sheet/states.html). A state with several picks one at random when the wait starts and keeps
+// it until the state ends; a break picks again each time it comes round. A break with nothing
+// to pick is skipped: the task's own animation keeps playing.
+export const PLAN: Record<State, readonly AnimId[]> = {
+  opener: ['wave'],
+  listening: ['listening', 'bubblegum', 'yawn'],
+  thinking: ['thinking'],
+  writing: ['writing', 'chalkboard'],
+  searching: ['searching'],
+  servers: ['idle', 'pocketwatch'],
+  'break-listening': [],
+  'break-thinking': [],
+  'break-writing': ['stretch'],
+  'break-searching': [],
+  long: ['scrolling'],
+  sleep: ['sleeping', 'nightcap', 'nodding'],
 }
 
-// The slim band's mark: the phase the full card is in, drawn abstract. The task's own
-// animation, then scrolling and sleeping as the wait grows long; the opener, breaks and exits
-// come and go too quickly for a mark, which stays on the phase they interrupt.
-export function markFor(item: WaitItem, now?: number, elapsed = 0): AnimId {
-  if (elapsed >= SLEEP_AFTER_MS) return 'sleeping'
-  if (elapsed >= SCROLL_AFTER_MS) return 'scrolling'
-  return isAmbient(item, now) ? 'idle' : taskAnimation(item)
+// How long each task's break lasts: the exit into it plus one whole cycle of the break.
+const BREAK_MS: Record<Phase, number> = { writing: 4000, thinking: 8000, searching: 8000, listening: 8000 }
+
+// The slim band's mark for each phase it shows. The opener, breaks and exits come and go too
+// quickly for a mark, which stays on the phase they interrupt.
+const MARKS: Record<'servers' | 'long' | 'sleep' | Phase, Mark> = {
+  listening: 'orbit', thinking: 'orbit', writing: 'orbit', searching: 'orbit', long: 'orbit', servers: 'slow', sleep: 'slow',
+}
+
+// One of `state`'s animations for the stretch seeded by `seed` (its start time). `turn` counts
+// the breaks, so each one rolls again. The same stretch always picks the same, so the band
+// does not change its mind from one tick to the next.
+export function pick(state: State, seed: number, turn = 0): AnimId {
+  const pool = PLAN[state]
+  if (pool.length === 0) return 'idle'
+  let h = 2166136261
+  for (const c of `${state}|${seed}|${turn}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return pool[(h >>> 0) % pool.length] ?? pool[0] ?? 'idle'
+}
+
+// The phase a wait is in once the opener is over, before breaks: what the task shown asks
+// for, servers only, or the long waits.
+function phaseOf(item: WaitItem | undefined, elapsed: number, now?: number): 'servers' | 'long' | 'sleep' | Phase {
+  if (elapsed >= SLEEP_AFTER_MS) return 'sleep'
+  if (elapsed >= SCROLL_AFTER_MS) return 'long'
+  if (!item || isAmbient(item, now)) return 'servers'
+  return taskAnimation(item)
+}
+
+// The slim band's mark `elapsed` ms into the wait.
+export function markFor(item: WaitItem, now?: number, elapsed = 0): Mark {
+  return MARKS[phaseOf(item, elapsed, now)]
 }
 
 // Animations that share a prop switch straight to each other, the prop staying put.
@@ -54,7 +90,7 @@ export function isAmbient(item: WaitItem, now?: number): boolean {
 }
 
 // The animation for what is running, before timing is taken into account.
-export function taskAnimation(item: WaitItem | undefined): AnimId {
+export function taskAnimation(item: WaitItem | undefined): Phase {
   if (!item) return 'listening'
   if (SEARCH.test(item.hint)) return 'searching'
   if (item.kind === 'subagent') return WRITE.test(item.hint) ? 'writing' : 'thinking'
@@ -62,24 +98,21 @@ export function taskAnimation(item: WaitItem | undefined): AnimId {
   return 'listening'
 }
 
-// The animation to show `elapsed` ms into a quiet stretch that opened with `opener`.
+// The animation to show `elapsed` ms into the quiet stretch that started at `seed`.
 // `now` lets a long-running command count as running alongside.
 // `lead` is the task the band shows, when one was picked with ‹ ›.
-export function pickAnimation(items: readonly WaitItem[], elapsed: number, opener: Scene['opener'], now?: number, lead?: WaitItem): AnimId {
-  if (elapsed < OPENER_MS) return opener
-  if (elapsed >= SLEEP_AFTER_MS) return 'sleeping'
-  if (elapsed >= SCROLL_AFTER_MS) return 'scrolling'
+export function pickAnimation(items: readonly WaitItem[], elapsed: number, seed = 0, now?: number, lead?: WaitItem): AnimId {
+  if (elapsed < OPENER_MS) return pick('opener', seed)
   // The newest task Claude waits on leads: it is the one Claude most likely stopped for.
   // With only servers and watchers running (or one of them shown), Clawd just idles.
   const awaited = items.filter(i => !isAmbient(i, now))
-  const first = lead ?? awaited[awaited.length - 1]
-  if (!first || isAmbient(first, now)) return 'idle'
-  const task = taskAnimation(first)
-  // A break from writing is a stretch at the laptop; the others take the headphones off or
-  // put the magnifier down and scratch their head.
-  const pause = BREAKS[task]
-  if (pause && elapsed >= BREAK_EVERY_MS && elapsed % BREAK_EVERY_MS < pause.ms) return pause.anim
-  return task
+  const phase = phaseOf(lead ?? awaited[awaited.length - 1], elapsed, now)
+  if (phase === 'servers' || phase === 'long' || phase === 'sleep') return pick(phase, seed)
+  // Every 30 s a short break, if the task has one to take.
+  const pause: State = `break-${phase}`
+  if (PLAN[pause].length && elapsed >= BREAK_EVERY_MS && elapsed % BREAK_EVERY_MS < BREAK_MS[phase])
+    return pick(pause, seed, Math.floor(elapsed / BREAK_EVERY_MS))
+  return pick(phase, seed)
 }
 
 // The frame to show next on the way from `current` to `target`. A switch never cuts
