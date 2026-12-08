@@ -69,10 +69,17 @@ test('no idle breaks: listening, thinking and searching keep playing', () => {
   }
 })
 
-test('a break from writing is a stretch at the laptop', () => {
-  expect(pickAnimation([agentWrite], 31_000)).toBe('stretch')
-  expect(PLAN.writing).toContain(pickAnimation([agentWrite], 35_000))
-  expect(pickAnimation([agentWrite], 61_000)).toBe('stretch')
+test('a break from writing is a stretch at the laptop, never at the chalkboard', () => {
+  const seeds = [...Array(40).keys()]
+  const board = seeds.find(s => pickAnimation([agentWrite], 20_000, s) === 'chalkboard')
+  const laptop = seeds.find(s => pickAnimation([agentWrite], 20_000, s) === 'writing')
+  expect(board).toBeDefined()
+  expect(laptop).toBeDefined()
+  for (const t of [31_000, 33_000, 61_000]) {
+    expect(pickAnimation([agentWrite], t, laptop)).toBe('stretch')
+    expect(pickAnimation([agentWrite], t, board)).toBe('chalkboard')
+  }
+  expect(pickAnimation([agentWrite], 35_000, laptop)).toBe('writing')
 })
 
 test('each state picks one animation per wait and keeps it', () => {

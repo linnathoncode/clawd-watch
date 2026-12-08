@@ -108,11 +108,14 @@ export function pickAnimation(items: readonly WaitItem[], elapsed: number, seed 
   const awaited = items.filter(i => !isAmbient(i, now))
   const phase = phaseOf(lead ?? awaited[awaited.length - 1], elapsed, now)
   if (phase === 'servers' || phase === 'long' || phase === 'sleep') return pick(phase, seed)
-  // Every 30 s a short break, if the task has one to take.
+  // Every 30 s a short break, if the task has one to take. Breaks are drawn for the
+  // laptop (the stretch shares its pose), so they only interrupt an animation in SHARED:
+  // a chalkboard wait keeps its chalkboard.
+  const base = pick(phase, seed)
   const pause: State = `break-${phase}`
-  if (PLAN[pause].length && elapsed >= BREAK_EVERY_MS && elapsed % BREAK_EVERY_MS < BREAK_MS[phase])
+  if (PLAN[pause].length && SHARED.includes(base) && elapsed >= BREAK_EVERY_MS && elapsed % BREAK_EVERY_MS < BREAK_MS[phase])
     return pick(pause, seed, Math.floor(elapsed / BREAK_EVERY_MS))
-  return pick(phase, seed)
+  return base
 }
 
 // The frame to show next on the way from `current` to `target`. A switch never cuts

@@ -556,17 +556,6 @@
     { brace: 160 },
     { stand: 720 },
   ]);
-  // Searching (5000ms): curious 3-cycle scuttle right (90/70ms), stop and inspect through the glass, then a snappier 3-cycle scuttle back (85/65ms).
-  const SEARCH_TRACK = buildScuttle([
-    { brace: 140 },
-    { dir: 'R', cycles: 3, holds: [90, 70, 90, 70] },
-    { brace: 140 },
-    { stand: 1980 },
-    { brace: 120 },
-    { dir: 'L', cycles: 3, holds: [85, 65, 85, 65] },
-    { brace: 140 },
-    { stand: 620 },
-  ]);
 
   const ANIMS = [
     {
@@ -911,102 +900,32 @@
     {
       id: 'searching', name: 'Searching', when: 'Claude is searching files or the web. It stops, lifts the glass to its eye and takes a close look.',
       sprite: {
-        walk: true,
         front: `<g class="mag">${r(24, 9, 3, 1, INK)}${r(23, 10, 1, 3, INK)}${r(27, 10, 1, 3, INK)}${r(24, 13, 3, 1, INK)}${r(24, 10, 3, 3, BLUE, ' opacity=".55"')}
           <g class="bigeye">${r(24, 10, 3, 3, INK)}${r(24, 10, 1, 1, '#FFF')}${r(25, 11, 1, 1, '#3A3836')}</g>
           ${r(24, 10, 1, 1, '#FFF', ' class="glint"')}${r(22, 13, 1, 1, INK)}${r(21, 14, 1, 1, INK)}</g>`,
       },
-      css: id => {
-        const T = SEARCH_TRACK.dur, D = d(T / 1000);
-        return `${blink(id, 3.4)}
-        $ .mover{animation:${id}-mv ${D} infinite}
-        ${scuttleCss(id, SEARCH_TRACK)}
-        $ .jumper{animation:${id}-bb ${D} steps(1) infinite}
-        $ .shadowg{animation:${id}-sh ${D} steps(1) infinite}
-        $ .tilt{animation:${id}-ln ${D} ease-in-out infinite}
-        $ .squash{animation:${id}-sq ${D} ease-in-out infinite}
-        $ .armL{animation:${id}-al ${D} ease-in-out infinite}
-        $ .armR{animation:${id}-ar ${D} ease-in-out infinite}
-        $ .mag{animation:${id}-mg ${D} ease-in-out infinite}
-        $ .bigeye{transform-origin:50% 50%;animation:${id}-be ${D} infinite}
-        $ .glint{animation:${id}-gl ${D} steps(1) infinite}
-        $ .look{animation:${id}-lk ${D} steps(1) infinite}
-        $ .eyes-n{animation:${id}-en ${D} steps(1) infinite} $ .eyes-s{animation:${id}-es ${D} steps(1) infinite}
-        @keyframes ${id}-mv{${msKf(T, [
-          [[0, 140], 'transform:translateX(-2px);animation-timing-function:cubic-bezier(.22,.55,.28,1)'],
-          [1100, 'transform:translateX(4px);animation-timing-function:ease-out'],
-          [[1240, 3340], 'transform:translateX(3.5px);animation-timing-function:cubic-bezier(.22,.55,.28,1)'],
-          [4240, 'transform:translateX(-2.5px);animation-timing-function:ease-out'],
-          [[4380, 5000], 'transform:translateX(-2px)'],
-        ])}}
-        @keyframes ${id}-bb{${scuttleBob(SEARCH_TRACK)}}
-        @keyframes ${id}-sh{${scuttleShadow(SEARCH_TRACK)}}
-        @keyframes ${id}-ln{${msKf(T, [
-          [[0, 1280, 1360, 3080, 3200, 4440, 5000], 'transform:rotate(0)'],
-          [90, 'transform:rotate(-2deg)'],
-          [[180, 1080], 'transform:rotate(3deg)'],
-          [1155, 'transform:rotate(-1.5deg)'],
-          [1540, 'transform:rotate(6deg)'],
-          [[1640, 2120], 'transform:rotate(5deg)'],
-          [2240, 'transform:rotate(7deg)'],
-          [[2380, 2860], 'transform:rotate(5.5deg)'],
-          [[3280, 4300], 'transform:rotate(2deg)'],
-          [[3400, 4220], 'transform:rotate(-3.5deg)'],
-        ])}}
-        @keyframes ${id}-sq{${msKf(T, [
-          [[0, 1340, 3080, 3200, 4500, 5000], 'transform:scale(1,1)'],
-          [[90, 3280], 'transform:scale(1.06,.93)'],
-          [[180, 1080, 3400, 4220], 'transform:scale(.99,1.02)'],
-          [[1160, 4300], 'transform:scale(1.07,.92)'],
-          [[1260, 4400], 'transform:scale(.98,1.03)'],
-          [[1560, 2860], 'transform:scale(.97,1.05)'],
-        ])}}
-        @keyframes ${id}-al{${msKf(T, [
-          [[0, 1240, 1360, 3080, 3220, 4380, 5000], 'transform:translate(0,0)'],
-          [[90, 300, 620, 940, 3280, 3490, 3790, 4090], 'transform:translate(0,-1px)'],
-          [[140, 460, 780, 3340, 3640, 3940], 'transform:translate(-.5px,-2px)'],
-          [[1520, 2120, 2360, 2860], 'transform:translate(0,-1.5px)'],
-          [2220, 'transform:translate(-.5px,-2.5px)'],
-        ])}}
-        @keyframes ${id}-ar{${msKf(T, [
-          [[0, 460, 780, 1240, 1360, 3080, 3280, 3640, 3940, 4380, 5000], 'transform:translate(-1px,-1px)'],
-          [[300, 620, 940, 3490, 3790, 4090], 'transform:translate(-1px,-1.5px)'],
-          [1500, 'transform:translate(-4.5px,-1.5px)'],
-          [[1580, 2860], 'transform:translate(-4px,-1px)'],
-        ])}}
-        @keyframes ${id}-mg{${msKf(T, [
-          [[0, 460, 780, 1240, 3120, 3260, 3640, 3940, 4380, 5000], 'transform:translate(0,0)'],
-          [[90, 3040, 3300], 'transform:translate(0,.5px)'],
-          [[300, 620, 940, 3490, 3790, 4090], 'transform:translate(0,-.5px)'],
-          [1100, 'transform:translate(.5px,.5px)'],
-          [1360, 'transform:translate(0,0);animation-timing-function:cubic-bezier(.2,.8,.3,1)'],
-          [1500, 'transform:translate(-7.5px,.5px)'],
-          [[1580, 2120, 2360, 2860], 'transform:translate(-7px,1px)'],
-          [2240, 'transform:translate(-6.5px,1px)'],
-          [4240, 'transform:translate(-.5px,.5px)'],
-        ])}}
-        @keyframes ${id}-be{${msKf(T, [
-          [[0, 1555], 'opacity:0;transform:scale(.5)'],
-          [1560, 'opacity:1;transform:scale(.5);animation-timing-function:cubic-bezier(.2,1.2,.4,1)'],
-          [1690, 'opacity:1;transform:scale(1.28)'],
-          [[1800, 2140], 'opacity:1;transform:scale(1.05)'],
-          [2250, 'opacity:1;transform:scale(1.24)'],
-          [[2380, 2855], 'opacity:1;transform:scale(1.08)'],
-          [[2860, 5000], 'opacity:0;transform:scale(.6)'],
-        ])}}
-        @keyframes ${id}-gl{${msKf(T, [
-          [[0, 780, 1980, 2620, 4080, 5000], 'opacity:0'],
-          [[500, 1720, 2320, 3800], 'opacity:1'],
-        ])}}
-        @keyframes ${id}-lk{${msKf(T, [
-          [[0, 3140, 4860, 5000], 'transform:translateX(1px)'],
-          [1240, 'transform:translate(1px,1px)'],
-          [3200, 'transform:translateX(-1px)'],
-          [4380, 'transform:translate(0,0)'],
-        ])}}
-        @keyframes ${id}-en{${msKf(T, [[[0, 2860, 5000], 'opacity:1'], [1560, 'opacity:0']])}}
-        @keyframes ${id}-es{${msKf(T, [[[0, 2860, 5000], 'opacity:0'], [1560, 'opacity:1']])}}`;
-      },
+      css: id => `${blink(id, 3.3)}
+        $ .mover{animation:${id}-mv ${d(5)} ease-in-out infinite}
+        $ .leg{animation:${id}-lg ${d(5)} infinite}
+        $ .tilt{animation:${id}-ln ${d(5)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(5)} ease-in-out infinite}
+        $ .armR{animation:${id}-ar ${d(5)} ease-in-out infinite}
+        $ .mag{animation:${id}-mg ${d(5)} ease-in-out infinite}
+        $ .bigeye{transform-origin:50% 50%;animation:${id}-be ${d(5)} infinite}
+        $ .glint{animation:${id}-gl ${d(1.2)} steps(1) infinite}
+        $ .look{animation:${id}-lk ${d(5)} ease-in-out infinite}
+        $ .eyes-n{animation:${id}-en ${d(5)} steps(1) infinite} $ .eyes-s{animation:${id}-es ${d(5)} steps(1) infinite}
+        @keyframes ${id}-mv{0%,96%,100%{transform:translateX(0)}32%,66%{transform:translateX(4px)}}
+        @keyframes ${id}-lg{0%,4%,8%,12%,16%,20%,24%,28%,68%,72%,76%,80%,84%,88%,92%{transform:scaleY(1)}2%,6%,10%,14%,18%,22%,26%,30%,70%,74%,78%,82%,86%,90%,94%{transform:scaleY(.5)}32%,66%,96%,100%{transform:scaleY(1)}}
+        @keyframes ${id}-ln{0%,30%,68%,100%{transform:rotate(0)}36%,62%{transform:rotate(5deg)}}
+        @keyframes ${id}-sq{0%,30%,68%,100%{transform:scale(1,1)}36%{transform:scale(1.04,.95)}44%,58%{transform:scale(.98,1.04)}64%{transform:scale(1,1)}}
+        @keyframes ${id}-ar{0%,36%,64%,100%{transform:translate(-1px,-1px)}42%,58%{transform:translate(-4px,-1px)}}
+        @keyframes ${id}-mg{0%,100%{transform:translate(0,0)}8%,24%{transform:translate(0,-1px)}16%{transform:translate(0,0)}36%{transform:translate(0,0)}42%,58%{transform:translate(-7px,1px)}64%{transform:translate(0,0)}76%,92%{transform:translate(0,-1px)}84%{transform:translate(0,0)}}
+        @keyframes ${id}-be{0%,41.9%{opacity:0;transform:scale(.6)}42%{opacity:1;transform:scale(.6)}46%{transform:scale(1.25)}50%{transform:scale(1.05)}54%{transform:scale(1.2)}58%{opacity:1;transform:scale(1)}58.1%,100%{opacity:0}}
+        @keyframes ${id}-gl{0%{opacity:1}50%{opacity:0}}
+        @keyframes ${id}-lk{0%,30%,68%,100%{transform:translateX(1px)}36%,62%{transform:translate(1px,1px)}}
+        @keyframes ${id}-en{0%,41.9%{opacity:1}42%,57.9%{opacity:0}58%,100%{opacity:1}}
+        @keyframes ${id}-es{0%,41.9%{opacity:0}42%,57.9%{opacity:1}58%,100%{opacity:0}}`,
     },
     {
       id: 'scrolling', name: 'Doom scrolling', when: 'A long wait: Clawd gets bored, holds a phone at its chest, face lit by the screen, and flicks through the feed, liking a post now and then.',
@@ -1289,18 +1208,19 @@
       sprite: {
         front: r(15, 13, 2, 1, INK, ' class="mouth"'),
       },
-      css: id => `$ .eyes-n{animation:${id}-en ${d(4)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(4)} steps(1) infinite}
-        $ .mouth{transform-origin:50% 0%;opacity:0;animation:${id}-mo ${d(4)} ease-in-out infinite}
-        $ .armL{animation:${id}-al ${d(4)} ease-in-out infinite} $ .armR{animation:${id}-ar ${d(4)} ease-in-out infinite}
-        $ .squash{animation:${id}-sq ${d(4)} ease-in-out infinite}
-        $ .tilt{animation:${id}-sh ${d(4)} ease-in-out infinite}
-        @keyframes ${id}-en{0%,19.9%{opacity:1}20%,59.9%{opacity:0}60%,100%{opacity:1}}
-        @keyframes ${id}-ec{0%,19.9%{opacity:0}20%,59.9%{opacity:1}60%,100%{opacity:0}}
-        @keyframes ${id}-mo{0%,15%{opacity:0;transform:scale(1,1)}22%{opacity:1;transform:scale(1,1)}35%,50%{opacity:1;transform:scale(1.4,2)}58%{opacity:1;transform:scale(1,1)}60%,100%{opacity:0}}
-        @keyframes ${id}-al{0%,15%,62%,100%{transform:translate(0,0)}30%,52%{transform:translate(0,-4px)}}
-        @keyframes ${id}-ar{0%,15%,62%,100%{transform:translate(0,0)}30%,52%{transform:translate(0,-4px)}}
-        @keyframes ${id}-sq{0%,15%,62%,100%{transform:scale(1,1)}30%,52%{transform:scale(.95,1.1)}}
-        @keyframes ${id}-sh{0%,64%,80%,100%{transform:rotate(0)}68%,76%{transform:rotate(-4deg)}72%{transform:rotate(4deg)}}`,
+      css: id => `${blink(id, 3.5)}
+        $ .eyes-n{animation:${id}-en ${d(12)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(12)} steps(1) infinite}
+        $ .mouth{transform-origin:50% 0%;opacity:0;animation:${id}-mo ${d(12)} ease-in-out infinite}
+        $ .armL{animation:${id}-al ${d(12)} ease-in-out infinite} $ .armR{animation:${id}-ar ${d(12)} ease-in-out infinite}
+        $ .squash{animation:${id}-sq ${d(12)} ease-in-out infinite}
+        $ .tilt{animation:${id}-sh ${d(12)} ease-in-out infinite}
+        @keyframes ${id}-en{0%,6.63%{opacity:1}6.67%,19.97%{opacity:0}20%,33.33%,100%{opacity:1}}
+        @keyframes ${id}-ec{0%,6.63%{opacity:0}6.67%,19.97%{opacity:1}20%,33.33%,100%{opacity:0}}
+        @keyframes ${id}-mo{0%,5%{opacity:0;transform:scale(1,1)}7.33%{opacity:1;transform:scale(1,1)}11.67%,16.67%{opacity:1;transform:scale(1.4,2)}19.33%{opacity:1;transform:scale(1,1)}20%,33.33%,100%{opacity:0}}
+        @keyframes ${id}-al{0%,5%,20.67%,33.33%,100%{transform:translate(0,0)}10%,17.33%{transform:translate(0,-4px)}}
+        @keyframes ${id}-ar{0%,5%,20.67%,33.33%,100%{transform:translate(0,0)}10%,17.33%{transform:translate(0,-4px)}}
+        @keyframes ${id}-sq{0%,5%,20.67%,33.33%,100%{transform:scale(1,1)}10%,17.33%{transform:scale(.95,1.1)}}
+        @keyframes ${id}-sh{0%,21.33%,26.67%,33.33%,100%{transform:rotate(0)}22.67%,25.33%{transform:rotate(-4deg)}24%{transform:rotate(4deg)}}`,
     },
     {
       id: 'watch', name: 'Checking the time', tag: 'Alt: Long wait',
@@ -1367,17 +1287,18 @@
         front: `<g class="gum">${r(14, 12, 4, 4, PINK)}${r(13, 13, 6, 2, PINK)}${r(15, 12, 1, 1, '#FBD3E3')}</g>
           ${[[-5, -3], [5, -3], [-6, 2], [6, 2], [0, -5]].map(([dx, dy]) => r(16, 14, 1, 1, PINK, ` class="bit" style="--dx:${dx}px;--dy:${dy}px"`)).join('')}`,
       },
-      css: id => `$ .eyes-n{animation:${id}-en ${d(4)} steps(1) infinite} $ .eyes-w{animation:${id}-ew ${d(4)} steps(1) infinite}
-        $ .gum{transform-origin:50% 50%;animation:${id}-gm ${d(4)} ease-in infinite}
-        $ .bit{transform-origin:50% 50%;opacity:0;animation:${id}-bt ${d(4)} ease-out infinite}
+      css: id => `${blink(id, 3.5)}
+        $ .eyes-n{animation:${id}-en ${d(10)} steps(1) infinite} $ .eyes-w{animation:${id}-ew ${d(10)} steps(1) infinite}
+        $ .gum{transform-origin:50% 50%;animation:${id}-gm ${d(10)} ease-in infinite}
+        $ .bit{transform-origin:50% 50%;opacity:0;animation:${id}-bt ${d(10)} ease-out infinite}
         $ .squash{animation:${id}-ch ${d(0.5)} ease-in-out infinite}
-        $ .jumper{animation:${id}-jp ${d(4)} ease-out infinite}
-        @keyframes ${id}-en{0%,64.9%{opacity:1}65%,79.9%{opacity:0}80%,100%{opacity:1}}
-        @keyframes ${id}-ew{0%,64.9%{opacity:0}65%,79.9%{opacity:1}80%,100%{opacity:0}}
-        @keyframes ${id}-gm{0%,10%{opacity:0;transform:scale(.1)}12%{opacity:1;transform:scale(.25)}62%{opacity:1;transform:scale(1.25)}64.9%{opacity:1;transform:scale(1.35)}65%,100%{opacity:0;transform:scale(.1)}}
-        @keyframes ${id}-bt{0%,64.9%{opacity:0;transform:translate(0,0)}65%{opacity:1}78%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+        $ .jumper{animation:${id}-jp ${d(10)} ease-out infinite}
+        @keyframes ${id}-en{0%,25.96%{opacity:1}26%,31.96%{opacity:0}32%,40%,100%{opacity:1}}
+        @keyframes ${id}-ew{0%,25.96%{opacity:0}26%,31.96%{opacity:1}32%,40%,100%{opacity:0}}
+        @keyframes ${id}-gm{0%,4%{opacity:0;transform:scale(.1)}4.8%{opacity:1;transform:scale(.25)}24.8%{opacity:1;transform:scale(1.25)}25.96%{opacity:1;transform:scale(1.35)}26%,40%,100%{opacity:0;transform:scale(.1)}}
+        @keyframes ${id}-bt{0%,25.96%{opacity:0;transform:translate(0,0)}26%{opacity:1}31.2%,40%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
         @keyframes ${id}-ch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.97)}}
-        @keyframes ${id}-jp{0%,64%,72%,100%{transform:translateY(0)}67%{transform:translateY(-2px)}}`,
+        @keyframes ${id}-jp{0%,25.6%,28.8%,40%,100%{transform:translateY(0)}26.8%{transform:translateY(-2px)}}`,
     },
     {
       id: 'paperplane', name: 'Paper plane', tag: 'Alt: Long wait',
@@ -1431,17 +1352,18 @@
       id: 'nodding', name: 'Nodding off', tag: 'Alt: Sleeping',
       when: 'Head drooping lower and lower until it jerks awake, looks around, and droops again.',
       sprite: {},
-      css: id => `$ .eyes-n{animation:${id}-en ${d(5)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(5)} steps(1) infinite}
-        $ .tilt{animation:${id}-dr ${d(5)} infinite}
-        $ .squash{animation:${id}-sq ${d(5)} infinite}
-        $ .look{animation:${id}-lk ${d(5)} infinite}
-        $ .armL,$ .armR{animation:${id}-ar ${d(5)} infinite}
-        @keyframes ${id}-en{0%,19.9%{opacity:1}20%,79.9%{opacity:0}80%,100%{opacity:1}}
-        @keyframes ${id}-ec{0%,19.9%{opacity:0}20%,79.9%{opacity:1}80%,100%{opacity:0}}
-        @keyframes ${id}-dr{0%,15%{transform:rotate(0)}79%{transform:rotate(9deg);animation-timing-function:steps(1)}80%{transform:rotate(-3deg)}86%,100%{transform:rotate(0)}}
-        @keyframes ${id}-sq{0%,15%{transform:scale(1,1)}79%{transform:scale(1.04,.9)}80%{transform:scale(.96,1.08)}88%,100%{transform:scale(1,1)}}
-        @keyframes ${id}-lk{0%,15%{transform:translate(0,0)}79%{transform:translate(0,1px)}82%,86%{transform:translate(-1px,0)}88%,92%{transform:translate(1px,0)}96%,100%{transform:translate(0,0)}}
-        @keyframes ${id}-ar{0%,15%{transform:translateY(0)}79%{transform:translateY(1px)}80%{transform:translateY(-2px)}88%,100%{transform:translateY(0)}}`,
+      css: id => `${blink(id, 3.5)}
+        $ .eyes-n{animation:${id}-en ${d(8)} steps(1) infinite} $ .eyes-c{animation:${id}-ec ${d(8)} steps(1) infinite}
+        $ .tilt{animation:${id}-dr ${d(8)} infinite}
+        $ .squash{animation:${id}-sq ${d(8)} infinite}
+        $ .look{animation:${id}-lk ${d(8)} infinite}
+        $ .armL,$ .armR{animation:${id}-ar ${d(8)} infinite}
+        @keyframes ${id}-en{0%,12.44%{opacity:1}12.5%,49.94%{opacity:0}50%,62.5%,100%{opacity:1}}
+        @keyframes ${id}-ec{0%,12.44%{opacity:0}12.5%,49.94%{opacity:1}50%,62.5%,100%{opacity:0}}
+        @keyframes ${id}-dr{0%,9.38%{transform:rotate(0)}49.38%{transform:rotate(9deg);animation-timing-function:steps(1)}50%{transform:rotate(-3deg)}53.75%,62.5%,100%{transform:rotate(0)}}
+        @keyframes ${id}-sq{0%,9.38%{transform:scale(1,1)}49.38%{transform:scale(1.04,.9)}50%{transform:scale(.96,1.08)}55%,62.5%,100%{transform:scale(1,1)}}
+        @keyframes ${id}-lk{0%,9.38%{transform:translate(0,0)}49.38%{transform:translate(0,1px)}51.25%,53.75%{transform:translate(-1px,0)}55%,57.5%{transform:translate(1px,0)}60%,62.5%,100%{transform:translate(0,0)}}
+        @keyframes ${id}-ar{0%,9.38%{transform:translateY(0)}49.38%{transform:translateY(1px)}50%{transform:translateY(-2px)}55%,62.5%,100%{transform:translateY(0)}}`,
     },
     {
       id: 'nightcap', name: 'Nightcap', tag: 'Alt: Sleeping',
