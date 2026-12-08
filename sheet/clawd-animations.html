@@ -1282,7 +1282,7 @@
     },
     {
       id: 'bubblegum', name: 'Bubble gum', tag: 'Alt: Long wait',
-      when: 'Blows a pink bubble bigger and bigger until it pops; wide eyes, then chewing again.',
+      when: 'Blows a pink bubble bigger and bigger until it pops; wide eyes, then a calm look around before the next one.',
       sprite: {
         front: `<g class="gum">${r(14, 12, 4, 4, PINK)}${r(13, 13, 6, 2, PINK)}${r(15, 12, 1, 1, '#FBD3E3')}</g>
           ${[[-5, -3], [5, -3], [-6, 2], [6, 2], [0, -5]].map(([dx, dy]) => r(16, 14, 1, 1, PINK, ` class="bit" style="--dx:${dx}px;--dy:${dy}px"`)).join('')}`,
@@ -1291,13 +1291,15 @@
         $ .eyes-n{animation:${id}-en ${d(10)} steps(1) infinite} $ .eyes-w{animation:${id}-ew ${d(10)} steps(1) infinite}
         $ .gum{transform-origin:50% 50%;animation:${id}-gm ${d(10)} ease-in infinite}
         $ .bit{transform-origin:50% 50%;opacity:0;animation:${id}-bt ${d(10)} ease-out infinite}
-        $ .squash{animation:${id}-ch ${d(0.5)} ease-in-out infinite}
+        $ .squash{animation:${id}-ch ${d(10)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(10)} ease-in-out infinite}
         $ .jumper{animation:${id}-jp ${d(10)} ease-out infinite}
         @keyframes ${id}-en{0%,25.96%{opacity:1}26%,31.96%{opacity:0}32%,40%,100%{opacity:1}}
         @keyframes ${id}-ew{0%,25.96%{opacity:0}26%,31.96%{opacity:1}32%,40%,100%{opacity:0}}
         @keyframes ${id}-gm{0%,4%{opacity:0;transform:scale(.1)}4.8%{opacity:1;transform:scale(.25)}24.8%{opacity:1;transform:scale(1.25)}25.96%{opacity:1;transform:scale(1.35)}26%,40%,100%{opacity:0;transform:scale(.1)}}
         @keyframes ${id}-bt{0%,25.96%{opacity:0;transform:translate(0,0)}26%{opacity:1}31.2%,40%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-        @keyframes ${id}-ch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.97)}}
+        @keyframes ${id}-ch{0%,4.8%,26%,100%{transform:scale(1,1)}7.5%,12.5%,17.5%,22.5%{transform:scale(.97,1.05)}10%,15%,20%,25%{transform:scale(1.03,.97)}}
+        @keyframes ${id}-lk{0%,34%,100%{transform:translate(0,0)}38%,48%{transform:translate(-1px,0)}53%,63%{transform:translate(1px,0)}68%,74%{transform:translate(1px,-1px)}78%,86%{transform:translate(0,-1px)}90%{transform:translate(0,0)}}
         @keyframes ${id}-jp{0%,25.6%,28.8%,40%,100%{transform:translateY(0)}26.8%{transform:translateY(-2px)}}`,
     },
     {
