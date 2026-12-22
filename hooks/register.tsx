@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Answers, Pick, Scene, Screen, View, WaitItem } from '../types'
-import { keepAnswer, isFinalAnswer } from './answers'
+import { isFinalAnswer, keepAnswer, pastAnswers } from './answers'
 import { markFor, nextFrame, OPENER_MS, pick, pickAnimation } from './choreography'
 import { EXIT_SLACK_MS, exitFrame, slots } from './drawing'
 import { MINIS } from './minis'
@@ -79,6 +79,13 @@ async function quiet($: EngineInterface, taskEnded: boolean): Promise<void> {
   }
 }
 
+// Fills in the final answers of a conversation opened again from its transcript, on top of
+// `known`, so its turns are marked as they were when they ran.
+async function recall($: EngineInterface, known: Answers): Promise<void> {
+  const past = pastAnswers(await $.session.messages())
+  await update($, answers, () => past.reduce(keepAnswer, known))
+}
+
 // A trace for testing: while a `.clawd-trace` file sits in the working directory, every
 // change in what Clawd waits on and shows goes to `.clawd-trace.log` beside it.
 const TRACE_LOG = '.clawd-trace.log'
@@ -153,6 +160,7 @@ export const register: Register = on => {
     await update($, waiting, () => [])
     await update($, scene, () => null)
     await update($, picked, () => null)
+    await recall($, (await read($, answers)) ?? []).catch(() => {})
     const saved = await $.store.get('view').catch(() => undefined)
     await update($, view, () => (saved === 'compact' ? 'compact' : 'full'))
     await $.command.register({ name: 'clawd-reset', description: 'Clear the background work Clawd is waiting on' })
@@ -189,6 +197,13 @@ export const register: Register = on => {
       await step()
     })
     return next(e)
+  })
+
+  // /resume, /clear and a rewind swap the conversation without a new start: its answers go with it.
+  on('session.load', async ($, e, next) => {
+    const result = await next(e)
+    if (result.id) await recall($, []).catch(() => {})
+    return result
   })
 
   // A way out when a task's end was missed: /clawd-reset forgets everything in flight.

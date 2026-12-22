@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { isFinalAnswer, keepAnswer } from './answers'
+import { isFinalAnswer, keepAnswer, pastAnswers } from './answers'
 import { isAmbient, markFor, nextFrame, OPENER_MS, pick, pickAnimation, PLAN, taskAnimation } from './choreography'
 import { between, drawing, eased, exitFrame, inPhase, slots } from './drawing'
 import { among, describeTask, describeWaiting, field, finishedTasks, names, queuedText, shownTask, stepPick } from './tasks'
@@ -295,4 +295,20 @@ test('keeps final answers and marks only their blocks', () => {
   // The same answer twice is kept once, newest last, and the list stays bounded.
   expect(keepAnswer(['a', 'b'], 'a')).toEqual(['b', 'a'])
   expect(Array.from({ length: 150 }, (_, i) => `n${i}`).reduce(keepAnswer, [] as string[]).length).toBe(100)
+})
+
+test('finds the final answers in the transcript of a session opened again', () => {
+  const says = (text: string) => ({ role: 'assistant' as const, text, toolUses: [] })
+  const calls = (text = '') => ({ role: 'assistant' as const, text, toolUses: [{}] as never })
+  const result = { role: 'user' as const, text: '', toolUses: [], toolResults: [{}] as never }
+  const asks = (text: string) => ({ role: 'user' as const, text, toolUses: [] })
+  expect(pastAnswers([])).toEqual([])
+  expect(pastAnswers([
+    // Notes before a tool call are not answers, whether in its row or one of their own.
+    asks('one'), says('Checking.'), calls(), result, calls('And another.'), result, says(''), says('First\n\nanswer.'),
+    asks('two'), says('Half an ans'), asks('[Request interrupted by user]'),
+    asks('three'), says('API Error: Connection lost'),
+    asks('four'), says('Looking.'), calls(), result,
+    asks('five'), says('Last answer.'),
+  ])).toEqual(['First answer.', 'Last answer.'])
 })

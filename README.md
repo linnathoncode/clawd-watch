@@ -40,7 +40,7 @@ In the desktop app, hovering the band shows a few more controls:
 
 Claude often writes short progress notes between tool calls, so the real answer can be hard to
 find. When a turn ends, clawd-watch draws its final answer inside a rounded clay-coloured border, on every surface (terminal, desktop, VS Code, mobile). The mark appears once the
-turn has ended, since only then is the answer known, and earlier turns keep theirs as you scroll back.
+turn has ended, since only then is the answer known, and earlier turns keep theirs as you scroll back. A session you reopen gets its marks back from its transcript.
 
 ## Install
 
