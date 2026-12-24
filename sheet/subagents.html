@@ -23,7 +23,7 @@
   .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
   button { font: 500 13px var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
-  .idea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 14px; }
+  .idea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   figure { margin: 0; min-width: 0; }
   .stage { background: var(--stage); border-radius: 5px; display: grid; place-items: center; padding: 16px 8px; }
@@ -34,12 +34,17 @@
   .band svg { width: 80px; height: 55px; flex: none; display: block; }
   .band b { font-weight: 500; color: var(--clay); min-width: 0; font-size: 13px; line-height: 1.35; }
   .band span { color: var(--muted); font: 13px var(--mono); }
-  #full { --panel: 720px; min-width: 0; }
-  #full h3 { font: 600 15px/1.3 var(--body); margin: 20px 0 8px; }
+  :root { --row: 720px; }
+  #full, #takes { min-width: 0; }
+  #full h3, #takes h3 { font: 600 15px/1.3 var(--body); margin: 20px 0 8px; }
+  #takes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  #takes h3 { margin: 0 0 2px; }
+  #takes p { margin-bottom: 10px; }
+  #takes .panel iframe { height: 45px; }
   #full h3:first-child { margin-top: 0; }
   .case { margin-bottom: 12px; }
   .case small { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
-  .panel { display: flex; align-items: center; gap: 8px; width: var(--panel); max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .panel { display: flex; align-items: center; gap: 8px; width: var(--row); max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
   .panel iframe { flex: 1; min-width: 0; height: 55px; border: 0; display: block; color-scheme: normal; }
   .panel svg { width: 80px; height: 55px; flex: none; }
   .panel b { flex: 1; font-weight: 500; font-size: 14px; color: var(--clay); min-width: 0; }
@@ -59,9 +64,15 @@
     <div class="controls"><button id="pause" aria-pressed="false">Pause</button><button id="replay">Replay</button></div>
   </header>
   <section class="idea">
-    <div><h2>The grid across the whole panel</h2>
-    <p>When the newest task is one of several subagents, the scene takes the whole row and the text goes. The row stays as tall as today (55 px). The screen uses as few rows as fit, so the squares are as big as the width allows.</p>
+    <div><h2>Compact: no borders</h2>
+    <p>Clawd is bigger, the squares start right beside him, and the row is 45 px tall instead of 55. The thin line around each row stands for the app’s own panel.</p>
     <div class="controls"><label for="width">Panel width</label><input id="width" type="range" min="300" max="960" step="10" value="720"><output id="width-out" for="width">720 px</output></div></div>
+    <div id="takes"></div>
+  </section>
+  <section class="idea">
+    <div><h2>Before: the framed screen</h2>
+    <p>When the newest task is one of several subagents, the scene takes the whole row and the text goes. The row stays as tall as today (55 px). The screen uses as few rows as fit, so the squares are as big as the width allows.</p>
+    </div>
     <div id="full"></div>
   </section>
   <main id="ideas" class="wrap" style="padding:0;width:100%"></main>
@@ -1509,6 +1520,54 @@ window.CLAWD = (() => {
       <h3>With a small count instead of the text</h3>
       ${list([[2, []], [24, some(24, 9)]].map(([n, done]) => [`${n} subagents${done.length ? `, ${done.length} done` : ''}`, panel(frame(scene(n, done)), counted(`${n - done.length} left`))]))}`;
   };
+  // ── Compact takes: no drawn frame, 45 px tall. In px: squares of 33, 15 or 9 make 1, 2 or 3 rows with the
+  // same 3 px gap and 6 px margin, so the spacing is even at every count. ──
+  const SIDE = [33, 15, 9], GAP = 3, PAD = 6, SNUG = 230;
+  const DEEP = '#0E1113'; // darker than the app's dark panel, so the screen shows there without an outline
+  const CLAWD_W = 64;
+  const compact = (n, done, { finish = false, skin = 'dark', count = false } = {}) => {
+    const id = `clawd-snug${serial++}`, isDone = new Set(done), ends = finish ? done.length + 1 : -1;
+    const strip = skin === 'strip', x0 = CLAWD_W + (strip ? 10 : 4), left = k => `${k} left`, label = count ? Math.round(left(n - done.length).length * 5.5) + 11 : 0;
+    const words = at => !count ? '' : finish
+      ? `<text ${at} class="ends">${left(n - done.length)}</text><text ${at} class="done">${left(n - done.length - 1)}</text>`
+      : `<text ${at}>${left(n - done.length)}</text>`;
+    const cols = k => Math.ceil(n / (k + 1)), wide = k => cols(k) * (SIDE[k] + GAP) - GAP;
+    const need = k => x0 + wide(k) + 2 * PAD + label;
+    // Start from the fewest rows that keep the screen small; a narrow panel moves on to more rows.
+    const first = Math.max(0, [0, 1, 2].findIndex(k => wide(k) <= SNUG || k === 2));
+    const grids = SIDE.map((s, k) => k < first ? '' : `<g class="grid g${k}">${
+      strip ? '' : `<rect class="tv" x="${x0}" width="${wide(k) + 2 * PAD + label}" height="45"/>`}${
+      Array.from({ length: n }, (_, i) => square(x0 + PAD + (i % cols(k)) * (s + GAP), PAD + Math.floor(i / cols(k)) * (s + GAP), s, i * 7 % n, n, isDone.has(i), i === ends)).join('')}${
+      words(`x="${x0 + PAD + wide(k) + 8}" y="23"`)}</g>`).join('');
+    const media = SIDE.map((_, k) => k < first ? '' : `@media (min-width:${need(k)}px)${k > first ? ` and (max-width:${need(k - 1) - 0.02}px)` : ''}{$ .g${k}{display:inline}}`).join('')
+      + `@media (min-width:${need(2)}px){$ .bar{display:none}}`;
+    const fill = skin === 'tint' ? `fill:${CLAY};fill-opacity:.14` : `fill:${DEEP}`;
+    const css = `${base}\n${watching(id, finish)}\n${finish ? smile(id) : ''}
+      $ .look{transform:translate(1px,0)} $ .grid{display:none} ${media}
+      $ .grid rect,$ .bar rect{rx:2px} $ .grid .tv,$ .bar .tv,$ .strip{rx:9px;${fill}}
+      $ .strip{width:100%} $ .bar .tv{x:${x0}px;width:calc(100% - ${x0}px)}
+      $ .rest{x:${x0 + PAD}px;width:calc(100% - ${x0 + 2 * PAD + label}px)} $ .share{x:${x0 + PAD}px;width:calc((100% - ${x0 + 2 * PAD + label}px) * ${done.length / n})}
+      $ .end{transform-box:view-box;transform-origin:0 0;transform:translateX(calc(100% - ${PAD + label - 8}px))}
+      $ text{font:500 13px system-ui,sans-serif;fill:#C9CFD4;dominant-baseline:central}
+      @media (prefers-reduced-motion:reduce){$ *{animation:none!important}}`.replace(/\$/g, `#${id}`).replace(/\s+/g, ' ');
+    return `<svg id="${id}" xmlns="http://www.w3.org/2000/svg" width="100%" height="45" role="img" aria-label="Clawd watching ${n} agents, ${done.length} done"><style>${css}</style>
+      ${strip ? '<rect class="strip" height="45"/>' : ''}
+      <svg x="${strip ? 6 : 0}" y="1" width="${CLAWD_W}" height="44" viewBox="8 8.5 16 11" shape-rendering="crispEdges">${sprite()}</svg>
+      <g class="bar">${strip ? '' : '<rect class="tv" height="45"/>'}<rect class="rest" y="15" height="15" fill="${CLAY}"/><rect class="share" y="15" height="15" fill="${DONE}"/>${count ? `<g class="end">${words('y="23"')}</g>` : ''}</g>
+      ${grids}</svg>`.replace(/\s{2,}/g, ' ');
+  };
+  const drawTakes = () => {
+    const rows = opts => [[2, 0], [6, 2], [12, 5], [24, 9], [40, 17]].map(([n, k]) => [`${n} subagents${k ? `, ${k} done` : ''}`, compact(n, some(n, k), opts)])
+      .concat([['12 subagents, one finishing', compact(12, [0, 1, 2], { ...opts, finish: true })]])
+      .map(([cap, s]) => `<div class="case"><small>${cap}</small>${panel(frame(s))}</div>`).join('')
+      + [[40, 17], [120, 50]].map(([n, k]) => `<div class="case"><small>${n} subagents in a narrow window (360 px)</small>${panel(frame(compact(n, some(n, k), opts)), '', 'width:360px')}</div>`).join('');
+    document.getElementById('takes').innerHTML = [
+      ['A. Snug screen', 'A soft dark screen with no outline, only as wide as its squares. It grows as more subagents start.', {}],
+      ['A with a small count', 'The same, with what is left written on the screen.', { count: true }],
+      ['B. The whole row is the screen', 'Clawd stands inside one soft dark strip, and the squares run out from him.', { skin: 'strip' }],
+      ['C. Light tint', 'Like A, with a faint clay tint in place of black, so it blends into the panel.', { skin: 'tint' }],
+    ].map(([name, text, opts]) => `<div class="take"><h3>${name}</h3><p>${text}</p>${rows(opts)}</div>`).join('');
+  };
   const IDEAS = [
     { name: 'Today', text: 'Clawd acts out the newest agent only. Two helpers and nine look the same, and only the counter changes when one finishes.',
       two: today.thinking, many: today.thinking, finish: today.writing, ends: 'One of three finishes: Clawd moves on to the next task' },
@@ -1530,10 +1589,10 @@ window.CLAWD = (() => {
       <div class="stages">${[[i.two, 'Two helpers'], [i.many, i.manyNote ?? 'Nine helpers'], [i.finish, i.ends]].map(([a, cap]) => `<figure><div class="stage">${svg(a, `${i.name}: ${cap}`)}</div><figcaption>${cap}</figcaption></figure>`).join('')}</div>
       <div class="bands">${[[i.two, '2/2'], [i.many, i.count ?? '9/9'], [i.finish, '3/3']].map(([a, c]) => `<div class="band">${svg(a, `${i.name} at its real size`)}<b>Waiting on agent: Review the auth flow…</b><span>${c}</span></div>`).join('')}</div></section>`).join('');
   };
-  const drawAll = () => { draw(); drawPanels(); };
+  const drawAll = () => { draw(); drawPanels(); drawTakes(); };
   drawAll();
   const w = document.getElementById('width');
-  w.oninput = () => { document.getElementById('full').style.setProperty('--panel', `${w.value}px`); document.getElementById('width-out').textContent = `${w.value} px`; };
+  w.oninput = () => { document.documentElement.style.setProperty('--row', `${w.value}px`); document.getElementById('width-out').textContent = `${w.value} px`; };
   document.getElementById('replay').onclick = drawAll;
   document.getElementById('pause').onclick = e => {
     const paused = document.body.classList.toggle('paused');
