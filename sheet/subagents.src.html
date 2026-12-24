@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clawd with subagents: three ideas</title>
+<style>
+  /* Layout: one row per idea, the current look first. Each row: what it is, three stages, and the band at its real size. */
+  :root {
+    --bg: #E9ECEF; --panel: #F7F8F9; --stage: #DDE1E5; --fg: #1D2329; --muted: #5B6670; --line: #CBD1D7; --clay: #B4532F;
+    --body: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15181B; --panel: #1C2024; --stage: #23282D; --fg: #E6E9EC; --muted: #98A2AC; --line: #30363C; --clay: #E07B57; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 36px 16px 56px; display: grid; gap: 24px; }
+  h1 { font: 600 28px/1.15 var(--body); margin: 0 0 8px; }
+  h2 { font: 600 19px/1.2 var(--body); margin: 0 0 4px; }
+  p { margin: 0; color: var(--muted); max-width: 72ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  button { font: 500 13px var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+  .idea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 14px; }
+  .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  figure { margin: 0; min-width: 0; }
+  .stage { background: var(--stage); border-radius: 5px; display: grid; place-items: center; padding: 16px 8px; }
+  .stage svg { width: 256px; max-width: 100%; height: auto; display: block; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .band { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; min-width: 0; }
+  .band svg { width: 80px; height: 55px; flex: none; display: block; }
+  .band b { font-weight: 500; color: var(--clay); min-width: 0; }
+  .band span { color: var(--muted); font: 13px var(--mono); }
+  .small { font-size: 13px; }
+  body.paused svg * { animation-play-state: paused !important; }
+  @media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Clawd with subagents: three ideas</h1>
+    <p>Used when at least two subagents are running and they are more than half of the tasks Claude is waiting on. Servers and watchers don't count. A single agent keeps today's look.</p>
+    <div class="controls"><button id="pause" aria-pressed="false">Pause</button><button id="replay">Replay</button></div>
+  </header>
+  <main id="ideas" class="wrap" style="padding:0;width:100%"></main>
+  <p class="small">Each drawing shows up to nine helpers. Past that, the picture stays at nine and the counter beside the text has the real number. Previews only: the plugin doesn't use any of these yet.</p>
+</div>
+<!--@@DEFS@@-->
+<script>
+(() => {
+  const { ANIMS, ALTS, sprite, base, blink, d, r, C } = window.CLAWD;
+  const { CLAY, LIGHT, SHADE, DARK, INK, PAPER, BLUE, DUST, WOOD, GOLD, TEAL, PLUM, PINK, GREEN } = C;
+  const LEAF = '#6DB36A';
+  const LOOP = 10; // seconds: working, one finishes at about 4 s, the rest carry on
+
+  // Helpers sit still most of the time and move one after another, so the band stays quiet.
+  const turn = (i, n, s) => d(+(-s * (n - i) / n).toFixed(2));
+
+  // ── 1. Little Clawds: one small helper each, Clawd keeping an eye on them ──
+  const mini = (x, y) => r(x, y, 5, 3, CLAY) + r(x, y, 5, 1, LIGHT) + r(x + 1, y + 1, 1, 1, INK) + r(x + 3, y + 1, 1, 1, INK) + [0, 1.5, 3, 4.5].map(k => r(x + k, y + 3, 0.5, 1, SHADE)).join('');
+  const row = n => Array.from({ length: n }, (_, i) => Math.round(16 - (n * 6 - 1) / 2) + i * 6);
+  const crewSpots = n => {
+    const front = Math.min(n, 5), back = Math.min(n, 9) - front;
+    return [...row(back).map(x => [x, 14]), ...row(front).map(x => [x, 17])];
+  };
+  const crew = (n, finish) => {
+    const spots = crewSpots(n), after = finish ? crewSpots(n - 1) : [];
+    const gone = finish ? 1 : -1;
+    return {
+      // Clawd stands behind them, so the crew is drawn over him, outside the group that lifts him.
+      outside: spots.map(([x, y], i) => {
+        const to = i === gone ? 0 : (after[i > gone ? i - 1 : i]?.[0] ?? x) - x;
+        return `<g class="${finish ? (i === gone ? 'leaver' : 'closer') : ''}" style="--to:${to}px"><g class="mini" style="animation-delay:${turn(i, spots.length, 6)}">${mini(x, y)}</g></g>`;
+      }).join(''),
+      css: id => `${blink(id, 4.4)}
+        $ .mover{transform:translateY(-5px)}
+        $ .squash{animation:${id}-br ${d(3)} ease-in-out infinite}
+        $ .look{animation:${id}-lk ${d(LOOP)} ease-in-out infinite}
+        $ .mini{animation:${id}-mi ${d(6)} ease-in-out infinite}
+        ${finish ? `$ .armR{animation:${id}-wv ${d(LOOP)} ease-in-out infinite}
+        $ .leaver{animation:${id}-lv ${d(LOOP)} infinite} $ .closer{animation:${id}-cl ${d(LOOP)} ease-in-out infinite}` : ''}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(.99,1.03)}}
+        @keyframes ${id}-lk{0%,20%,100%{transform:translate(-1px,1px)}${finish ? '40%,66%' : '45%,75%'}{transform:translate(1px,1px)}}
+        @keyframes ${id}-mi{0%,16%,100%{transform:translateY(0)}5%,10%{transform:translateY(-1px)}}
+        @keyframes ${id}-wv{0%,46%,68%,100%{transform:translate(0,0)}50%,58%,64%{transform:translate(0,-4px)}54%,61%{transform:translate(0,-3px)}}
+        @keyframes ${id}-lv{0%,36%{transform:translate(0,0);opacity:1}39%{transform:translate(0,-2px)}42%{transform:translate(0,1px)}46%{transform:translate(0,1px)}66%{transform:translate(20px,1px);opacity:1}67%,97%{transform:translate(20px,1px);opacity:0}97.1%{transform:translate(0,0);opacity:0}100%{transform:translate(0,0);opacity:1}}
+        @keyframes ${id}-cl{0%,64%,100%{transform:translateX(0)}72%,96%{transform:translateX(var(--to))}}`,
+    };
+  };
+
+  // ── 2. Balloons: one each on a string, let go when a helper is done ──
+  // Coordinates are inside Clawd, who stands 3 px lower than usual to make room.
+  const AIR = {
+    2: [[16, 0], [24, -1]], 3: [[14, 0], [20, -3], [26, 0]],
+    9: [[9, -3], [15, -3], [21, -3], [27, -3], [12, 1], [18, 1], [24, 1], [28, 3], [21, 4]],
+  };
+  const TINTS = [CLAY, TEAL, GOLD, PLUM, BLUE, PINK];
+  const HAND = [22, 10];
+  const balloon = ([x, y], c) => `<path d="M${x + 2} ${y + 5}L${HAND}" stroke="${DUST}" stroke-width=".5" fill="none" shape-rendering="auto"/>${r(x + 1, y, 2, 5, c)}${r(x, y + 1, 4, 3, c)}${r(x + 1, y + 1, 1, 1, '#FFF', ' opacity=".55"')}`;
+  const balloons = (n, finish) => {
+    const spots = AIR[n], gone = finish ? 1 : -1;
+    return {
+      sprite: { over: spots.map((p, i) => `<g class="${i === gone ? 'free' : ''}"><g class="sway" style="animation-delay:${turn(i, spots.length, 7)}">${balloon(p, TINTS[i % TINTS.length])}</g></g>`).join('') },
+      css: id => `${blink(id, 4.4)}
+        $ .mover{transform:translateY(3px)}
+        $ .armR{transform:translate(0,-4px)}
+        $ .squash{animation:${id}-br ${d(3)} ease-in-out infinite}
+        $ .sway{transform-box:view-box;transform-origin:${HAND[0]}px ${HAND[1]}px;animation:${id}-sw ${d(7)} ease-in-out infinite}
+        $ .look{transform:translate(1px,-1px)${finish ? `;animation:${id}-lk ${d(LOOP)} ease-in-out infinite` : ''}}
+        ${finish ? `$ .free{animation:${id}-fr ${d(LOOP)} ease-in infinite}` : ''}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(.99,1.03)}}
+        @keyframes ${id}-sw{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+        @keyframes ${id}-lk{0%,36%,76%,100%{transform:translate(1px,0)}44%,66%{transform:translate(0,-1px)}}
+        @keyframes ${id}-fr{0%,38%{transform:translate(0,0);opacity:1}66%{transform:translate(2px,-20px);opacity:1}67%,96%{transform:translate(2px,-20px);opacity:0}96.1%{transform:translate(0,0);opacity:0}100%{transform:translate(0,0);opacity:1}}`,
+    };
+  };
+
+  // ── 3. Flower bed: a sprout each, which blooms when its helper is done ──
+  const bed = (n, done, finish) => {
+    const step = n > 5 ? 3 : 6, x0 = Math.round(16 - ((n - 1) * step) / 2), blooming = finish ? 1 : -1;
+    const wide = 29;
+    const plants = Array.from({ length: n }, (_, i) => {
+      const x = x0 + i * step, top = i % 2 ? 13 : 15;
+      const open = done.includes(i), c = [PINK, GOLD, BLUE, PLUM][i % 4], heart = c === GOLD ? PAPER : GOLD;
+      const head = `${r(x - 1, top, 3, 1, c)}${r(x, top - 1, 1, 3, c)}${r(x, top, 1, 1, heart)}`;
+      const stem = r(x, top + 1, 1, 18 - top - 1, GREEN);
+      return `<g class="plant" style="animation-delay:${turn(i, n, 6)}">${stem}${open ? '' : `<g class="${i === blooming ? 'bud' : ''}">${r(x - 1, top, 1, 1, LEAF)}${r(x + 1, top, 1, 1, LEAF)}</g>`}${
+        open ? head : i === blooming ? `<g class="bloom">${head}</g>` : ''}</g>`;
+    }).join('');
+    const bx = 2;
+    return {
+      sprite: {
+        over: `<g class="can">${r(24, 11, 5, 4, TEAL)}${r(24, 11, 5, 1, '#7CCBC2')}${r(29, 12, 1, 1, TEAL)}${r(30, 11, 1, 1, TEAL)}${r(23, 12, 1, 2, '#37857D')}</g>`,
+      },
+      outside: `${[0, 1, 2].map(i => r(28 + (i % 2), 11, 1, 1, BLUE, ` class="drop" style="animation-delay:${d(i * 0.25)}"`)).join('')}${plants}${r(bx, 18, wide, 3, WOOD)}${r(bx, 18, wide, 1, '#BD7E55')}`,
+      css: id => `${blink(id, 4.4)}
+        $ .mover{transform:translate(-3px,-5px)}
+        $ .look{transform:translate(1px,1px)}
+        $ .squash{animation:${id}-br ${d(3)} ease-in-out infinite}
+        $ .armR{transform:translate(1px,-1px)}
+        $ .can{transform-origin:0% 50%;animation:${id}-cn ${d(LOOP)} ease-in-out infinite}
+        $ .drop{opacity:0;animation:${id}-dr ${d(LOOP)} linear infinite}
+        $ .plant{transform-origin:50% 100%;animation:${id}-pl ${d(6)} ease-in-out infinite}
+        $ .bloom{transform-origin:50% 50%;animation:${id}-bl ${d(LOOP)} infinite} $ .bud{animation:${id}-bu ${d(LOOP)} steps(1) infinite}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(.99,1.03)}}
+        @keyframes ${id}-cn{0%,14%,40%,100%{transform:rotate(0)}19%,34%{transform:rotate(18deg)}}
+        @keyframes ${id}-dr{0%,19%{opacity:0;transform:translateY(0)}20%{opacity:1}26%{opacity:1;transform:translateY(6px)}26.1%,27%{opacity:0;transform:translateY(0)}28%{opacity:1}34%{opacity:1;transform:translateY(6px)}34.1%,100%{opacity:0;transform:translateY(6px)}}
+        @keyframes ${id}-pl{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+        @keyframes ${id}-bl{0%,40%{transform:scale(0)}45%{transform:scale(1.3)}49%,97%{transform:scale(1)}100%{transform:scale(0)}}
+        @keyframes ${id}-bu{0%,42.9%{opacity:1}43%,98.9%{opacity:0}99%,100%{opacity:1}}`,
+    };
+  };
+
+  let serial = 0;
+  const svg = (a, label) => {
+    const id = `clawd-sub${serial++}`;
+    const still = `@media (prefers-reduced-motion:reduce){$ *{animation:none!important}}`;
+    const css = `${base}\n${a.css(id)}\n${still}`.replace(/\$/g, `#${id}`).replace(/\s+/g, ' ');
+    return `<svg id="${id}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 22" shape-rendering="crispEdges" role="img" aria-label="${label}"><style>${css}</style>${sprite(a.sprite)}${a.outside ?? ''}</svg>`;
+  };
+
+  const today = [...ANIMS, ...ALTS].reduce((all, a) => ({ ...all, [a.id]: a }), {});
+  const IDEAS = [
+    { name: 'Today', text: 'Clawd acts out the newest agent only. Two helpers and nine look the same, and only the counter changes when one finishes.',
+      two: today.thinking, many: today.thinking, finish: today.writing, ends: 'One of three finishes: Clawd moves on to the next task' },
+    { name: '1. Little Clawds', text: 'Every helper is a tiny Clawd, working in front while the big one looks them over. When one finishes it hops, walks off, and the others close the gap while Clawd waves it goodbye.',
+      two: crew(2), many: crew(9), finish: crew(3, true), ends: 'One of three finishes and walks off' },
+    { name: '2. Balloons', text: 'Clawd holds one balloon per helper, swaying slowly. When a helper finishes, its balloon floats away and Clawd watches it go.',
+      two: balloons(2), many: balloons(9), finish: balloons(3, true), ends: 'One of three finishes and floats away' },
+    { name: '3. Flower bed', text: 'Clawd waters one sprout per helper. A finished helper’s sprout blooms and stays, so you can see how many are done and how many are left.',
+      two: bed(2, []), many: bed(9, [0, 3, 4, 7]), finish: bed(3, [], true), manyNote: 'Nine helpers, four done', count: '5/5', ends: 'One of three finishes and blooms' },
+  ];
+  const draw = () => {
+    document.getElementById('ideas').innerHTML = IDEAS.map(i => `<section class="idea"><div><h2>${i.name}</h2><p>${i.text}</p></div>
+      <div class="stages">${[[i.two, 'Two helpers'], [i.many, i.manyNote ?? 'Nine helpers'], [i.finish, i.ends]].map(([a, cap]) => `<figure><div class="stage">${svg(a, `${i.name}: ${cap}`)}</div><figcaption>${cap}</figcaption></figure>`).join('')}</div>
+      <div class="band">${svg(i.many, `${i.name} at its real size`)}<b>Waiting on agent: Review the auth flow…</b><span>${i.count ?? '9/9'}</span></div></section>`).join('');
+  };
+  draw();
+  document.getElementById('replay').onclick = draw;
+  document.getElementById('pause').onclick = e => {
+    const paused = document.body.classList.toggle('paused');
+    e.target.setAttribute('aria-pressed', paused);
+    e.target.textContent = paused ? 'Play' : 'Pause';
+  };
+})();
+</script>
+</body>
+</html>
