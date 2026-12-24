@@ -227,6 +227,12 @@ export type Exit = { ms: number; parts: Part[] }
 export const EXITS: Record<string, Exit> = {
 ${exitLines.join('\n')}
 }
+
+// Clawd standing, without an <svg> around him, and the CSS his parts need: for hooks/strip.ts,
+// which draws him into a scene of its own.
+export const FIGURE = ${JSON.stringify(sprite().replace(/\s+/g, ' ').replace(/> </g, '><').trim())}
+
+export const FIGURE_CSS = ${JSON.stringify(base.replace(/\$ /g, '').replace(/\s+/g, ' ').trim())}
 `,
 )
 // The same frames for the transitions page (sheet/transitions.html), which plays them in a browser.

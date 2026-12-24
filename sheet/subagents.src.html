@@ -40,7 +40,7 @@
   #takes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
   #takes h3 { margin: 0 0 2px; }
   #takes p { margin-bottom: 10px; }
-  #takes .panel iframe { height: 45px; }
+  #takes .panel iframe, #chosen .panel iframe { height: 45px; }
   #full h3:first-child { margin-top: 0; }
   .case { margin-bottom: 12px; }
   .case small { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
@@ -64,9 +64,13 @@
     <div class="controls"><button id="pause" aria-pressed="false">Pause</button><button id="replay">Replay</button></div>
   </header>
   <section class="idea">
-    <div><h2>Compact: no borders</h2>
-    <p>Clawd is bigger, the squares start right beside him, and the row is 45 px tall instead of 55. The thin line around each row stands for the app’s own panel.</p>
+    <div><h2>Chosen: the whole row is the screen</h2>
+    <p>Clawd stands inside one soft dark strip with a square for each subagent. Working squares breathe, each a little after the last. Finished ones are green and still. The thin line around each row stands for the app’s own panel.</p>
     <div class="controls"><label for="width">Panel width</label><input id="width" type="range" min="300" max="960" step="10" value="720"><output id="width-out" for="width">720 px</output></div></div>
+    <div id="chosen"></div>
+  </section>
+  <section class="idea">
+    <div><h2>The other compact takes</h2></div>
     <div id="takes"></div>
   </section>
   <section class="idea">
@@ -76,7 +80,7 @@
     <div id="full"></div>
   </section>
   <main id="ideas" class="wrap" style="padding:0;width:100%"></main>
-  <p class="small">Each drawing shows up to nine helpers. Past that, the picture stays at nine and the counter beside the text has the real number. Previews only: the plugin doesn't use any of these yet.</p>
+  <p class="small">Each drawing shows up to nine helpers. Past that, the picture stays at nine and the counter beside the text has the real number. The plugin uses only the chosen strip at the top.</p>
 </div>
 <!--@@DEFS@@-->
 <script>
@@ -346,6 +350,20 @@
       <g class="bar">${strip ? '' : '<rect class="tv" height="45"/>'}<rect class="rest" y="15" height="15" fill="${CLAY}"/><rect class="share" y="15" height="15" fill="${DONE}"/>${count ? `<g class="end">${words('y="23"')}</g>` : ''}</g>
       ${grids}</svg>`.replace(/\s{2,}/g, ' ');
   };
+  const chosen = (n, k, fresh = false) => {
+    const done = new Set(fresh ? [0, 1, 2] : some(n, k));
+    return window.STRIP(Array.from({ length: n }, (_, i) => fresh && i === 4 ? { done: true, fresh: true } : { done: done.has(i) }));
+  };
+  const drawChosen = () => {
+    const row = (cap, s, style = '', cls = '') => `<div class="case ${cls}"><small>${cap}</small>${panel(frame(s), '', style)}</div>`;
+    document.getElementById('chosen').innerHTML = [[2, 0], [6, 2], [12, 5], [24, 9], [40, 17]].map(([n, k]) => row(`${n} subagents${k ? `, ${k} done` : ''}`, chosen(n, k))).join('')
+      + row('12 subagents, one just finished (replays every 6 seconds)', chosen(12, 0, true), '', 'again')
+      + [[6, 2], [40, 17], [120, 50]].map(([n, k]) => row(`${n} subagents in a narrow window (360 px)`, chosen(n, k), 'width:360px')).join('');
+  };
+  setInterval(() => {
+    const f = document.querySelector('.again iframe');
+    if (f && !document.body.classList.contains('paused')) f.srcdoc = f.srcdoc;
+  }, 6000);
   const drawTakes = () => {
     const rows = opts => [[2, 0], [6, 2], [12, 5], [24, 9], [40, 17]].map(([n, k]) => [`${n} subagents${k ? `, ${k} done` : ''}`, compact(n, some(n, k), opts)])
       .concat([['12 subagents, one finishing', compact(12, [0, 1, 2], { ...opts, finish: true })]])
@@ -354,7 +372,6 @@
     document.getElementById('takes').innerHTML = [
       ['A. Snug screen', 'A soft dark screen with no outline, only as wide as its squares. It grows as more subagents start.', {}],
       ['A with a small count', 'The same, with what is left written on the screen.', { count: true }],
-      ['B. The whole row is the screen', 'Clawd stands inside one soft dark strip, and the squares run out from him.', { skin: 'strip' }],
       ['C. Light tint', 'Like A, with a faint clay tint in place of black, so it blends into the panel.', { skin: 'tint' }],
     ].map(([name, text, opts]) => `<div class="take"><h3>${name}</h3><p>${text}</p>${rows(opts)}</div>`).join('');
   };
@@ -379,7 +396,7 @@
       <div class="stages">${[[i.two, 'Two helpers'], [i.many, i.manyNote ?? 'Nine helpers'], [i.finish, i.ends]].map(([a, cap]) => `<figure><div class="stage">${svg(a, `${i.name}: ${cap}`)}</div><figcaption>${cap}</figcaption></figure>`).join('')}</div>
       <div class="bands">${[[i.two, '2/2'], [i.many, i.count ?? '9/9'], [i.finish, '3/3']].map(([a, c]) => `<div class="band">${svg(a, `${i.name} at its real size`)}<b>Waiting on agent: Review the auth flow…</b><span>${c}</span></div>`).join('')}</div></section>`).join('');
   };
-  const drawAll = () => { draw(); drawPanels(); drawTakes(); };
+  const drawAll = () => { draw(); drawPanels(); drawChosen(); drawTakes(); };
   drawAll();
   const w = document.getElementById('width');
   w.oninput = () => { document.documentElement.style.setProperty('--row', `${w.value}px`); document.getElementById('width-out').textContent = `${w.value} px`; };

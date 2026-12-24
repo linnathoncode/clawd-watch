@@ -1,12 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import type { Answers, Pick, Scene, Screen, View, WaitItem } from '../types'
+import type { Answers, Crew, Pick, Scene, Screen, View, WaitItem } from '../types'
 import { isFinalAnswer, keepAnswer, pastAnswers } from './answers'
 import { markFor, nextFrame, OPENER_MS, pick, pickAnimation } from './choreography'
+import { endInCrew, freshCrew, joinCrew, NO_CREW, restCrew, showsStrip, squaresOf } from './crew'
 import { EXIT_SLACK_MS, exitFrame, slots } from './drawing'
 import { MINIS } from './minis'
-import { describeTask, describeWaiting, field, finishedTasks, names, queuedText, short, shownTask, stepPick } from './tasks'
+import { strip, STRIP_HEIGHT, stripLabel } from './strip'
+import { brokenTasks, describeTask, describeWaiting, field, finishedTasks, names, queuedText, short, shownTask, stepPick } from './tasks'
 
 // The plugin entry point: Clawd's state atoms, the engine hooks that keep them current, and
 // the card and slim band drawn above the prompt. The rules live in the modules imported above.
@@ -22,6 +24,8 @@ const resting = atom({ plugin: 'clawd-watch', key: 'resting' } as const, false)
 const view = atom({ plugin: 'clawd-watch', key: 'view' } as const, 'full' as View)
 // The task picked with ‹ ›, if any.
 const picked = atom({ plugin: 'clawd-watch', key: 'pick' } as const, null as Pick | null)
+// The subagents of this wait, finished ones included.
+const crew = atom({ plugin: 'clawd-watch', key: 'crew' } as const, NO_CREW as Crew)
 // The final answers of recent turns, so the transcript can mark them.
 const answers = atom({ plugin: 'clawd-watch', key: 'answers' } as const, [] as Answers)
 
@@ -48,7 +52,10 @@ async function finish($: EngineInterface, text: string): Promise<boolean> {
   if (done.length === 0) return false
   const before = await read($, waiting)
   if (!before.some(i => names(i, done))) return false
+  const ended = before.filter(i => names(i, done))
+  const broken = brokenTasks(text)
   await update($, waiting, items => items.filter(i => !names(i, done))).catch(() => {})
+  await update($, crew, c => endInCrew(c ?? NO_CREW, ended.filter(i => !names(i, broken)).map(i => i.id), ended.filter(i => names(i, broken)).map(i => i.id))).catch(() => {})
   return true
 }
 
@@ -58,9 +65,15 @@ async function finish($: EngineInterface, text: string): Promise<boolean> {
 async function sweep($: EngineInterface, now: number): Promise<void> {
   const items = await read($, waiting)
   if (items.length === 0) return
-  const dead = items.some(i => i.agentId) ? (await $.agent.list()).filter(a => /completed|failed|killed/.test(a.status)).map(a => a.id) : []
+  const agents = items.some(i => i.agentId) ? await $.agent.list() : []
+  const dead = agents.filter(a => /completed|failed|killed/.test(a.status)).map(a => a.id)
+  const finished = agents.filter(a => /completed/.test(a.status)).map(a => a.id)
   const gone = (i: WaitItem) => now - i.since > FORGET_AFTER_MS || (!!i.agentId && dead.includes(i.agentId))
-  if (items.some(gone)) await update($, waiting, all => all.filter(i => !gone(i)))
+  if (!items.some(gone)) return
+  await update($, waiting, all => all.filter(i => !gone(i)))
+  const lost = items.filter(gone)
+  const well = (i: WaitItem) => !!i.agentId && finished.includes(i.agentId)
+  await update($, crew, c => endInCrew(c ?? NO_CREW, lost.filter(well).map(i => i.id), lost.filter(i => !well(i)).map(i => i.id)))
 }
 
 // Claude went quiet with work running. A quiet stretch already under way carries on, so
@@ -129,7 +142,11 @@ export const register: Register = on => {
     if (e.tool === 'TaskStop') {
       // A stopped task sends no end notice, so it is dropped here.
       const stopped = [field(result.result, 'task_id'), e.task_id, e.shell_id].filter((id): id is string => !!id)
-      if (stopped.length > 0) await update($, waiting, items => items.filter(i => !names(i, stopped))).catch(() => {})
+      if (stopped.length > 0) {
+        const gone = (await read($, waiting)).filter(i => names(i, stopped)).map(i => i.id)
+        await update($, waiting, items => items.filter(i => !names(i, stopped))).catch(() => {})
+        await update($, crew, c => endInCrew(c ?? NO_CREW, [], gone)).catch(() => {})
+      }
       return result
     }
 
@@ -150,6 +167,7 @@ export const register: Register = on => {
       const added = item
       // Bookkeeping only: never let it fail the tool call.
       await update($, waiting, items => [...items.filter(i => i.id !== added.id), added]).catch(() => {})
+      if (added.kind === 'subagent') await update($, crew, c => joinCrew(c ?? NO_CREW, added.id)).catch(() => {})
     }
     return result
   })
@@ -160,6 +178,7 @@ export const register: Register = on => {
     await update($, waiting, () => [])
     await update($, scene, () => null)
     await update($, picked, () => null)
+    await update($, crew, () => NO_CREW)
     await recall($, (await read($, answers)) ?? []).catch(() => {})
     const saved = await $.store.get('view').catch(() => undefined)
     await update($, view, () => (saved === 'compact' ? 'compact' : 'full'))
@@ -210,6 +229,7 @@ export const register: Register = on => {
   on('command.run', { command: 'clawd-reset' }, async $ => {
     await update($, waiting, () => [])
     await update($, scene, () => null)
+    await update($, crew, () => NO_CREW)
     return { text: 'Clawd is no longer waiting on anything.' }
   })
 
@@ -244,8 +264,10 @@ export const register: Register = on => {
   // Only the person's own prompt starts the next quiet moment fresh, with its own wave and timers.
   on('prompt.submit', async ($, e, next) => {
     // The desktop app hands the person's prompts over as an SDK host's.
-    if (PERSON.includes(e.origin.kind)) await update($, scene, () => null).catch(() => {})
-    else if (await finish($, e.text)) taskEnded = true
+    if (PERSON.includes(e.origin.kind)) {
+      await update($, scene, () => null).catch(() => {})
+      await update($, crew, c => freshCrew(c ?? NO_CREW)).catch(() => {})
+    } else if (await finish($, e.text)) taskEnded = true
     await trace($, `prompt.submit(${e.origin.kind})`).catch(() => {})
     return next(e)
   })
@@ -266,6 +288,7 @@ export const register: Register = on => {
         if (items.length > 0) await quiet($, taskEnded)
         taskEnded = false
         busy = false
+        await update($, crew, c => restCrew(c ?? NO_CREW))
         await update($, resting, () => true)
       })().catch(() => {})
     })
@@ -319,6 +342,29 @@ export const register: Register = on => {
         await update($, picked, p => stepPick(all, p, by, t))
       })().catch(() => {})
 
+    const controls = (
+      <Box display="none" hover={{ display: 'flex' }}>
+        {count ? <Button key="prev" label="‹" plain dimColor onPress={move(-1)} /> : null}
+        {count ? <Button key="next" label="›" plain dimColor onPress={move(1)} /> : null}
+        <Button key="toggle" label={compact ? '︽' : '︾'} plain dimColor onPress={toggle} />
+      </Box>
+    )
+
+    // Several subagents: the strip has the whole row, with no text. It is given a height but no
+    // width, so it takes the room there is and lays itself out in that.
+    const team = (await read($, crew)) ?? NO_CREW
+    if (!compact && showsStrip(items, team, await read($, picked), now)) {
+      const squares = squaresOf(team)
+      return (
+        <Box key="clawd" flexDirection="row" alignItems="center" gap={1}>
+          <Box flexGrow={1} flexShrink={1} minWidth={0}>
+            <Svg source={strip(squares)} alt={stripLabel(squares)} height={STRIP_HEIGHT} isInteractive />
+          </Box>
+          {controls}
+        </Box>
+      )
+    }
+
     // The band is one hover scope (its key), a single row. On hover the controls show at its
     // trailing end: ‹ › when there is more than one task, and the arrow that opens or shrinks
     // the band. They sit in the row rather than over it: rows and offsets count whole cells,
@@ -349,11 +395,7 @@ export const register: Register = on => {
         </Box>
         {count ? <Text dimColor>{count}</Text> : null}
         <Box flexGrow={1} />
-        <Box display="none" hover={{ display: 'flex' }}>
-          {count ? <Button key="prev" label="‹" plain dimColor onPress={move(-1)} /> : null}
-          {count ? <Button key="next" label="›" plain dimColor onPress={move(1)} /> : null}
-          <Button key="toggle" label={compact ? '︽' : '︾'} plain dimColor onPress={toggle} />
-        </Box>
+        {controls}
       </Box>
     )
   })

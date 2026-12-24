@@ -54,9 +54,18 @@ export const short = (text: string) => {
 // The ids (tool_use ids, and task ids) of the tasks whose notifications in `text` say they ended.
 // One turn can carry several notifications, so each one is read on its own.
 export function finishedTasks(text: string): string[] {
-  const done: string[] = []
+  return endNotices(text).map(n => n.id)
+}
+
+// The ones among them that did not finish their work: failed, killed or stopped.
+export function brokenTasks(text: string): string[] {
+  return endNotices(text).filter(n => !n.ok).map(n => n.id)
+}
+
+function endNotices(text: string): { id: string; ok: boolean }[] {
+  const done: { id: string; ok: boolean }[] = []
   // A background agent's final report can come as a hand-back message from the agent.
-  for (const m of text.matchAll(/<agent-message from="([^"]+)">\s*\[Subagent hand-back\]/g)) if (m[1]) done.push(m[1])
+  for (const m of text.matchAll(/<agent-message from="([^"]+)">\s*\[Subagent hand-back\]/g)) if (m[1]) done.push({ id: m[1], ok: true })
   const blocks = text.match(/<task-notification>[\s\S]*?<\/task-notification>/g) ?? (done.length ? [] : [text])
   for (const block of blocks) {
     // An agent that stops while its own background work runs sends a "completed"
@@ -68,7 +77,7 @@ export function finishedTasks(text: string): string[] {
     // For an agent, the task id is its agent id.
     for (const tag of ['tool-use-id', 'task-id']) {
       const id = new RegExp(`<${tag}>([^<]+)</${tag}>`).exec(block)?.[1]
-      if (id) done.push(id)
+      if (id) done.push({ id, ok: /completed/.test(status) })
     }
   }
   return done

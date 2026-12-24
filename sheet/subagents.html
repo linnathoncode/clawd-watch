@@ -40,7 +40,7 @@
   #takes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
   #takes h3 { margin: 0 0 2px; }
   #takes p { margin-bottom: 10px; }
-  #takes .panel iframe { height: 45px; }
+  #takes .panel iframe, #chosen .panel iframe { height: 45px; }
   #full h3:first-child { margin-top: 0; }
   .case { margin-bottom: 12px; }
   .case small { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
@@ -64,9 +64,13 @@
     <div class="controls"><button id="pause" aria-pressed="false">Pause</button><button id="replay">Replay</button></div>
   </header>
   <section class="idea">
-    <div><h2>Compact: no borders</h2>
-    <p>Clawd is bigger, the squares start right beside him, and the row is 45 px tall instead of 55. The thin line around each row stands for the app’s own panel.</p>
+    <div><h2>Chosen: the whole row is the screen</h2>
+    <p>Clawd stands inside one soft dark strip with a square for each subagent. Working squares breathe, each a little after the last. Finished ones are green and still. The thin line around each row stands for the app’s own panel.</p>
     <div class="controls"><label for="width">Panel width</label><input id="width" type="range" min="300" max="960" step="10" value="720"><output id="width-out" for="width">720 px</output></div></div>
+    <div id="chosen"></div>
+  </section>
+  <section class="idea">
+    <div><h2>The other compact takes</h2></div>
     <div id="takes"></div>
   </section>
   <section class="idea">
@@ -76,7 +80,7 @@
     <div id="full"></div>
   </section>
   <main id="ideas" class="wrap" style="padding:0;width:100%"></main>
-  <p class="small">Each drawing shows up to nine helpers. Past that, the picture stays at nine and the counter beside the text has the real number. Previews only: the plugin doesn't use any of these yet.</p>
+  <p class="small">Each drawing shows up to nine helpers. Past that, the picture stays at nine and the counter beside the text has the real number. The plugin uses only the chosen strip at the top.</p>
 </div>
 <script>
 window.CLAWD = (() => {
@@ -1288,6 +1292,100 @@ window.CLAWD = (() => {
 
   return { ANIMS, ALTS, sprite, base, blink, d, r, C: { CLAY, LIGHT, SHADE, DARK, INK, PAPER, BLUE, DUST, WOOD, GOLD, TEAL, PLUM, PINK, GREEN } };
 })();
+window.STRIP = (() => {
+const FIGURE = "<g class=\"mover\"><g class=\"flip\"><g class=\"shadowg\"><rect x=\"11\" y=\"18\" width=\"10\" height=\"1\" fill=\"#000\" opacity=\".22\"/></g><g class=\"jumper\"><g class=\"squash\"><g class=\"tilt\"><g class=\"legs\"><g class=\"leg l1\"><g class=\"ls\"><path d=\"M12 16H13V18H12V16Z\" fill=\"#D97757\"/><path d=\"M12 16H12.5V18H12V16Z\" fill=\"#C06243\"/></g></g><g class=\"leg l2\"><g class=\"ls\"><path d=\"M14 16H15V18H14V16Z\" fill=\"#D97757\"/><path d=\"M14 16H14.5V18H14V16Z\" fill=\"#C06243\"/></g></g><g class=\"leg l3\"><g class=\"ls\"><path d=\"M17 16H18V18H17V16Z\" fill=\"#D97757\"/><path d=\"M17 16H17.5V18H17V16Z\" fill=\"#C06243\"/></g></g><g class=\"leg l4\"><g class=\"ls\"><path d=\"M19 16H20V18H19V16Z\" fill=\"#D97757\"/><path d=\"M19 16H19.5V18H19V16Z\" fill=\"#C06243\"/></g></g></g><rect x=\"11\" y=\"10\" width=\"10\" height=\"6\" fill=\"#D97757\"/><rect x=\"11\" y=\"10\" width=\"10\" height=\"1\" fill=\"#EE9C80\"/><rect x=\"12\" y=\"11\" width=\"1\" height=\"1\" fill=\"#EE9C80\"/><rect x=\"11\" y=\"15\" width=\"10\" height=\"1\" fill=\"#B45A3C\"/><g class=\"armL\"><rect x=\"9\" y=\"13\" width=\"2\" height=\"2\" fill=\"#D97757\"/><rect x=\"9\" y=\"14\" width=\"2\" height=\"1\" fill=\"#B45A3C\"/></g><g class=\"armR\"><rect x=\"21\" y=\"13\" width=\"2\" height=\"2\" fill=\"#D97757\"/><rect x=\"21\" y=\"14\" width=\"2\" height=\"1\" fill=\"#B45A3C\"/></g><g class=\"face\"><g class=\"look\"><g class=\"eyes-n\"><g class=\"blink\"><rect x=\"13\" y=\"12\" width=\"1\" height=\"2\" fill=\"#1F1E1D\"/><rect x=\"18\" y=\"12\" width=\"1\" height=\"2\" fill=\"#1F1E1D\"/></g></g><g class=\"eyes-h\"><rect x=\"12\" y=\"13\" width=\"1\" height=\"1\" fill=\"#1F1E1D\"/><rect x=\"13\" y=\"12\" width=\"1\" height=\"1\" fill=\"#1F1E1D\"/><rect x=\"14\" y=\"13\" width=\"1\" height=\"1\" fill=\"#1F1E1D\"/><rect x=\"17\" y=\"13\" width=\"1\" height=\"1\" fill=\"#1F1E1D\"/><rect x=\"18\" y=\"12\" width=\"1\" height=\"1\" fill=\"#1F1E1D\"/><rect x=\"19\" y=\"13\" width=\"1\" height=\"1\" fill=\"#1F1E1D\"/></g><g class=\"eyes-c\"><rect x=\"12\" y=\"13\" width=\"2\" height=\"1\" fill=\"#1F1E1D\"/><rect x=\"18\" y=\"13\" width=\"2\" height=\"1\" fill=\"#1F1E1D\"/></g><g class=\"eyes-w\"><rect x=\"12\" y=\"12\" width=\"2\" height=\"2\" fill=\"#1F1E1D\"/><rect x=\"18\" y=\"12\" width=\"2\" height=\"2\" fill=\"#1F1E1D\"/><rect x=\"12\" y=\"12\" width=\"1\" height=\"1\" fill=\"#FFF\"/><rect x=\"18\" y=\"12\" width=\"1\" height=\"1\" fill=\"#FFF\"/></g><g class=\"eyes-s\"><rect x=\"12\" y=\"13\" width=\"2\" height=\"1\" fill=\"#1F1E1D\"/></g></g></g></g></g></g></g></g>"
+const FIGURE_CSS = "*{transform-box:fill-box} .squash,.tilt,.jumper{transform-origin:50% 100%} .leg{transform-origin:50% 0%} .leg .lw{display:none} .blink,.look,.flip,.shadowg,.fxc{transform-origin:50% 50%} .armL{transform-origin:100% 50%} .armR{transform-origin:0% 50%} .eyes-h,.eyes-c,.eyes-w,.eyes-s{opacity:0}"
+// The strip Clawd shows while several subagents work: one soft dark screen across the whole
+// row, Clawd at its left end, and a square per subagent running out from him. A working square
+// breathes (clay); a finished one is green and still. The strip lays itself out with media
+// queries on its own width, since a plugin is not told how many pixels its row has.
+
+
+                                                        // `fresh` turns green as the strip appears
+
+const STRIP_HEIGHT = 45
+
+// In px: a square's side for 1, 2 and 3 rows. With the same gap and margin each fills the height.
+const SIDES = [33, 15, 9]         
+const GAP = 3
+const PAD = 6
+const LEFT = 80 // where the squares start, Clawd before them
+const SNUG = 230 // rows are added once the squares would run wider than this
+const MOST = 300 // past this many no panel fits squares, so only the bar is drawn
+
+const CLAY = '#D97757'
+const DONE = '#6CC174'
+const SCREEN = '#0E1113' // darker than the app's dark panel, so it shows there without an outline
+
+// Columns when `n` squares make `rows` rows, and the px they take.
+const columns = (n        , rows        ) => Math.ceil(n / rows)
+const wide = (n        , rows        ) => columns(n, rows) * ((SIDES[rows - 1] ?? 9) + GAP) - GAP
+
+// The layouts for `n` squares: rows, square side, and the strip width each one needs. The first
+// is the one shown given room; a narrower strip moves on to the next, and then to the bar.
+function layouts(n        )                                                                   {
+  if (n > MOST) return []
+  return SIDES.map((side, i) => ({ rows: i + 1, side, columns: columns(n, i + 1), needs: LEFT + wide(n, i + 1) + PAD }))
+    .filter(l => l.rows === SIDES.length || wide(n, l.rows) <= SNUG)
+}
+
+function strip(squares                   )         {
+  const n = squares.length
+  const done = squares.filter(s => s.done).length
+  const share = n ? done / n : 0
+  const fresh = squares.some(s => s.fresh)
+  const fits = layouts(n)
+
+  const grids = fits.map(l => {
+    const cells = squares.map((s, i) => {
+      const col = i % l.columns
+      const row = Math.floor(i / l.columns)
+      const box = `x="${LEFT + col * (l.side + GAP)}" y="${PAD + row * (l.side + GAP)}" width="${l.side}" height="${l.side}"`
+      if (s.done && !s.fresh) return `<rect ${box} fill="${DONE}"/>`
+      // Each square breathes a little after the one before it, so a slow ripple runs along the rows.
+      const lag = ((col * 0.22 + row * 0.4) % 3.6) - 3.6
+      const working = `<rect class="work" ${box} fill="${CLAY}" style="animation-delay:${lag.toFixed(2)}s"/>`
+      return s.fresh ? `<g class="ends">${working}</g><rect class="done" ${box} fill="${DONE}"/>` : working
+    })
+    return `<g class="grid r${l.rows}">${cells.join('')}</g>`
+  })
+  const shows = fits.map((l, i) => {
+    const roomier = fits[i - 1]
+    return `@media (min-width:${l.needs}px)${roomier ? ` and (max-width:${roomier.needs - 0.02}px)` : ''}{.r${l.rows}{display:inline}}`
+  })
+  const last = fits[fits.length - 1]
+  if (last) shows.push(`@media (min-width:${last.needs}px){.bar{display:none}}`)
+
+  const css = `${FIGURE_CSS}
+    #clawd-strip{display:block;width:100vw;height:${STRIP_HEIGHT}px}
+    .screen{width:100%;rx:9px} .grid{display:none} .grid rect,.bar rect{rx:2px} ${shows.join('')}
+    .all{width:calc(100% - ${LEFT + PAD}px)} .share{width:calc((100% - ${LEFT + PAD}px) * ${share.toFixed(4)})}
+    .look{transform:translate(1px,0)}
+    .blink{animation:blink 4.4s infinite} .squash{animation:stand 3.6s ease-in-out infinite}
+    .work{transform-origin:50% 50%;animation:breathe 3.6s ease-in-out infinite}
+    @keyframes blink{0%,90%,97%,100%{transform:scaleY(1)}93.5%{transform:scaleY(.1)}}
+    @keyframes stand{0%,100%{transform:scale(1,1)}50%{transform:scale(.99,1.03)}}
+    @keyframes breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.82);opacity:.55}}
+    ${fresh ? `.ends{opacity:0;animation:ends 1.2s steps(1)} .done{transform-origin:50% 50%;animation:done 1.8s ease-out}
+    .eyes-n{animation:eyes 3s steps(1)} .eyes-h{animation:smile 3s steps(1)}
+    @keyframes ends{0%{opacity:1}100%{opacity:0}}
+    @keyframes done{0%,66%{opacity:0;transform:scale(.82)}67%{opacity:1;transform:scale(.82)}84%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+    @keyframes eyes{0%{opacity:1}42%{opacity:0}95%{opacity:1}} @keyframes smile{0%{opacity:0}42%{opacity:1}95%{opacity:0}}` : ''}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}`.replace(/\s+/g, ' ')
+
+  return `<svg id="clawd-strip" xmlns="http://www.w3.org/2000/svg" width="1600" height="${STRIP_HEIGHT}" role="img" aria-label="${stripLabel(squares)}"><style>${css}</style>`
+    + `<rect class="screen" height="${STRIP_HEIGHT}" fill="${SCREEN}"/>`
+    + `<svg x="6" y="1" width="64" height="44" viewBox="8 8.5 16 11" shape-rendering="crispEdges">${FIGURE}</svg>`
+    + `<g class="bar"><rect class="all" x="${LEFT}" y="15" height="15" fill="${CLAY}"/><rect class="share" x="${LEFT}" y="15" height="15" fill="${DONE}"/></g>`
+    + `${grids.join('')}</svg>`
+}
+
+function stripLabel(squares                   )         {
+  return `Clawd watching ${squares.length} agents, ${squares.filter(s => s.done).length} done`
+}
+
+return strip;
+})();
 </script>
 <script>
 (() => {
@@ -1556,6 +1654,20 @@ window.CLAWD = (() => {
       <g class="bar">${strip ? '' : '<rect class="tv" height="45"/>'}<rect class="rest" y="15" height="15" fill="${CLAY}"/><rect class="share" y="15" height="15" fill="${DONE}"/>${count ? `<g class="end">${words('y="23"')}</g>` : ''}</g>
       ${grids}</svg>`.replace(/\s{2,}/g, ' ');
   };
+  const chosen = (n, k, fresh = false) => {
+    const done = new Set(fresh ? [0, 1, 2] : some(n, k));
+    return window.STRIP(Array.from({ length: n }, (_, i) => fresh && i === 4 ? { done: true, fresh: true } : { done: done.has(i) }));
+  };
+  const drawChosen = () => {
+    const row = (cap, s, style = '', cls = '') => `<div class="case ${cls}"><small>${cap}</small>${panel(frame(s), '', style)}</div>`;
+    document.getElementById('chosen').innerHTML = [[2, 0], [6, 2], [12, 5], [24, 9], [40, 17]].map(([n, k]) => row(`${n} subagents${k ? `, ${k} done` : ''}`, chosen(n, k))).join('')
+      + row('12 subagents, one just finished (replays every 6 seconds)', chosen(12, 0, true), '', 'again')
+      + [[6, 2], [40, 17], [120, 50]].map(([n, k]) => row(`${n} subagents in a narrow window (360 px)`, chosen(n, k), 'width:360px')).join('');
+  };
+  setInterval(() => {
+    const f = document.querySelector('.again iframe');
+    if (f && !document.body.classList.contains('paused')) f.srcdoc = f.srcdoc;
+  }, 6000);
   const drawTakes = () => {
     const rows = opts => [[2, 0], [6, 2], [12, 5], [24, 9], [40, 17]].map(([n, k]) => [`${n} subagents${k ? `, ${k} done` : ''}`, compact(n, some(n, k), opts)])
       .concat([['12 subagents, one finishing', compact(12, [0, 1, 2], { ...opts, finish: true })]])
@@ -1564,7 +1676,6 @@ window.CLAWD = (() => {
     document.getElementById('takes').innerHTML = [
       ['A. Snug screen', 'A soft dark screen with no outline, only as wide as its squares. It grows as more subagents start.', {}],
       ['A with a small count', 'The same, with what is left written on the screen.', { count: true }],
-      ['B. The whole row is the screen', 'Clawd stands inside one soft dark strip, and the squares run out from him.', { skin: 'strip' }],
       ['C. Light tint', 'Like A, with a faint clay tint in place of black, so it blends into the panel.', { skin: 'tint' }],
     ].map(([name, text, opts]) => `<div class="take"><h3>${name}</h3><p>${text}</p>${rows(opts)}</div>`).join('');
   };
@@ -1589,7 +1700,7 @@ window.CLAWD = (() => {
       <div class="stages">${[[i.two, 'Two helpers'], [i.many, i.manyNote ?? 'Nine helpers'], [i.finish, i.ends]].map(([a, cap]) => `<figure><div class="stage">${svg(a, `${i.name}: ${cap}`)}</div><figcaption>${cap}</figcaption></figure>`).join('')}</div>
       <div class="bands">${[[i.two, '2/2'], [i.many, i.count ?? '9/9'], [i.finish, '3/3']].map(([a, c]) => `<div class="band">${svg(a, `${i.name} at its real size`)}<b>Waiting on agent: Review the auth flow…</b><span>${c}</span></div>`).join('')}</div></section>`).join('');
   };
-  const drawAll = () => { draw(); drawPanels(); drawTakes(); };
+  const drawAll = () => { draw(); drawPanels(); drawChosen(); drawTakes(); };
   drawAll();
   const w = document.getElementById('width');
   w.oninput = () => { document.documentElement.style.setProperty('--row', `${w.value}px`); document.getElementById('width-out').textContent = `${w.value} px`; };

@@ -26,6 +26,13 @@ animation, Clawd picks one at random when the wait starts and keeps it until tha
 | after 90 seconds | gets bored and doom-scrolls on a phone | <img src="docs/previews/scrolling.svg" width="96" alt="Clawd scrolling on a phone"> |
 | after 3 minutes | falls asleep, in a nightcap, or nodding off | <img src="docs/previews/sleeping.svg" width="96" alt="Clawd asleep"> <img src="docs/previews/nightcap.svg" width="96" alt="Clawd asleep in a nightcap"> <img src="docs/previews/nodding.svg" width="96" alt="Clawd nodding off"> |
 
+When several background agents are most of what Claude waits on (at least two started, and more than
+half of the waiting tasks), the card becomes one dark strip across the whole row, with no text: Clawd
+and a square per agent. A working agent's square breathes; a finished one turns green and stays
+still. An agent that failed or was stopped leaves. The strip shows while the newest task is an agent,
+and `‹` steps back to the older tasks and their text. The squares get smaller and take more rows as
+agents are added or the window narrows; when they no longer fit, one bar shows the share that is done.
+
 In the desktop app, hovering the band shows a few more controls:
 
 - **︾ / ︽** at the right end of the band shrinks the card to a slim line, or opens it again.
@@ -97,7 +104,7 @@ claude plugin validate .
 claude plugin test .
 ```
 
-The hooks module is `hooks/register.tsx`. It keeps the atoms, engine hooks and UI; the rules live beside it in `hooks/choreography.ts` (which animation plays, and when), `hooks/drawing.ts` (frame to SVG, and exits), `hooks/tasks.ts` (task labels and end notices) and `hooks/answers.ts` (final answers). The animations are drawn in `sheet/clawd-animations.html`
+The hooks module is `hooks/register.tsx`. It keeps the atoms, engine hooks and UI; the rules live beside it in `hooks/choreography.ts` (which animation plays, and when), `hooks/drawing.ts` (frame to SVG, and exits), `hooks/tasks.ts` (task labels and end notices), `hooks/crew.ts` (the agents of a wait, and when the strip shows), `hooks/strip.ts` (drawing the strip) and `hooks/answers.ts` (final answers). The animations are drawn in `sheet/clawd-animations.html`
 (open it in a browser to see them all, alternatives included); `hooks/sprites.ts` is built from it, with
 the animations `PLAN` in `hooks/choreography.ts` picks from:
 
@@ -119,7 +126,14 @@ and the slim line. It is built from `sheet/states.src.html` and the animation sh
 node scripts/build-states.mjs
 ```
 
-The build also writes this README's previews (`docs/previews`) and `sheet/frames.js` for
+`sheet/subagents.html` shows the strip at every size, drawn by `hooks/strip.ts` itself, with the ideas
+it was picked from. It is built from `sheet/subagents.src.html`:
+
+```bash
+node scripts/build-subagents.mjs
+```
+
+`build-sprites.mjs` also writes this README's previews (`docs/previews`) and `sheet/frames.js` for
 `sheet/transitions.html`. That page plays every
 switch the plugin makes between animations, using the built frames and the plugin's one-second
 tick. It has slow motion, pause and step, and a picker for any pair of animations. Open it

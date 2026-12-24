@@ -41,11 +41,15 @@ export type View = 'full' | 'compact'
 // The task picked with ‹ ›, and the tasks it was picked among (their ids, in order).
 export type Pick = { id: string; among: string }
 
+// The subagents of one wait, in the order they started. `rests` counts the times Clawd has
+// shown; `doneAt` is the count from which a finished one shows as done.
+export type Crew = { rests: number; members: { id: string; doneAt?: number }[] }
+
 // The final answers of this session's main-loop turns, whitespace collapsed, newest last.
 export type Answers = string[]
 
 declare module 'claude-code' {
   interface PluginState {
-    'clawd-watch': { waiting: WaitItem[]; scene: Scene | null; screen: Screen; resting: boolean; view: View; pick: Pick | null; answers: Answers }
+    'clawd-watch': { waiting: WaitItem[]; scene: Scene | null; screen: Screen; resting: boolean; view: View; pick: Pick | null; crew: Crew; answers: Answers }
   }
 }
