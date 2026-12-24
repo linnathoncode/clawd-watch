@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clawd with subagents: three ideas</title>
+<title>Clawd with subagents</title>
 <style>
   /* Layout: one row per idea, the current look first. Each row: what it is, three stages, and the band at its real size. */
   :root {
@@ -29,19 +29,20 @@
   .stage { background: var(--stage); border-radius: 5px; display: grid; place-items: center; padding: 16px 8px; }
   .stage svg { width: 256px; max-width: 100%; height: auto; display: block; }
   figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .bands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .band { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; min-width: 0; }
   .band svg { width: 80px; height: 55px; flex: none; display: block; }
-  .band b { font-weight: 500; color: var(--clay); min-width: 0; }
+  .band b { font-weight: 500; color: var(--clay); min-width: 0; font-size: 13px; line-height: 1.35; }
   .band span { color: var(--muted); font: 13px var(--mono); }
   .small { font-size: 13px; }
   body.paused svg * { animation-play-state: paused !important; }
-  @media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .stages, .bands { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Clawd with subagents: three ideas</h1>
+    <h1>Clawd with subagents</h1>
     <p>Used when at least two subagents are running and they are more than half of the tasks Claude is waiting on. Servers and watchers don't count. A single agent keeps today's look.</p>
     <div class="controls"><button id="pause" aria-pressed="false">Pause</button><button id="replay">Replay</button></div>
   </header>
@@ -1364,6 +1365,73 @@ window.CLAWD = (() => {
     };
   };
 
+  // ── Monitors: a square per helper. Clay and gently pulsing while it works, still and green once it is done ──
+  const CASE = '#8A939C', EDGE = '#A9B2BA', SCREEN = '#1B2024', DONE = '#6CC174';
+  const monitor = (x, y, w, h) => r(x, y, w, h, CASE) + r(x, y, w, 1, EDGE) + r(x + 1, y + 1, w - 2, h - 2, SCREEN);
+  const square = (x, y, s, i, n, done, ends) => done
+    ? r(x, y, s, s, DONE)
+    : `<g class="${ends ? 'ends' : ''}">${r(x, y, s, s, CLAY, ` class="work" style="animation-delay:${turn(i, n, 4)}"`)}</g>${ends ? r(x, y, s, s, DONE, ' class="done"') : ''}`;
+  const watching = (id, finish) => `${blink(id, 4.4)}
+        $ .squash{animation:${id}-br ${d(3)} ease-in-out infinite}
+        $ .work{animation:${id}-wk ${d(4)} ease-in-out infinite}
+        ${finish ? `$ .ends{animation:${id}-en ${d(LOOP)} infinite} $ .done{transform-origin:50% 50%;animation:${id}-dn ${d(LOOP)} infinite}
+        $ .jumper{animation:${id}-hp ${d(LOOP)} ease-out infinite}` : ''}
+        @keyframes ${id}-br{0%,100%{transform:scale(1,1)}50%{transform:scale(.99,1.03)}}
+        @keyframes ${id}-wk{0%,100%{opacity:1}50%{opacity:.5}}
+        @keyframes ${id}-en{0%,40%{opacity:1}41%,98%{opacity:0}100%{opacity:1}}
+        @keyframes ${id}-dn{0%,39.9%{opacity:0;transform:scale(1)}40%{opacity:1;transform:scale(1)}44%{opacity:1;transform:scale(1.15)}47%,97%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+        @keyframes ${id}-hp{0%,45%,53%,100%{transform:translateY(0)}49%{transform:translateY(-1px)}}`;
+  const smile = id => `$ .eyes-n{animation:${id}-sn ${d(LOOP)} steps(1) infinite} $ .eyes-h{animation:${id}-sh ${d(LOOP)} steps(1) infinite}
+        @keyframes ${id}-sn{0%{opacity:1}45%{opacity:0}62%{opacity:1}} @keyframes ${id}-sh{0%{opacity:0}45%{opacity:1}62%{opacity:0}}`;
+
+  // 4. One screen beside Clawd: up to four big squares, or nine small ones.
+  const oneScreen = (n, done, finish) => {
+    const per = n > 4 ? 3 : 2, s = n > 4 ? 3 : 5, rows = Math.ceil(n / per);
+    const y0 = 1 + Math.round((13 - (rows * (s + 1) - 1)) / 2);
+    return {
+      outside: `${r(22, 14, 3, 3, CASE)}${r(19, 17, 9, 1, CASE)}${monitor(16, 0, 15, 15)}${Array.from({ length: n }, (_, i) =>
+        square(18 + (i % per) * (s + 1), y0 + Math.floor(i / per) * (s + 1), s, i, n, done.includes(i), finish && i === 1)).join('')}`,
+      css: id => `${watching(id, finish)} ${finish ? smile(id) : ''}
+        $ .mover{transform:translateX(-9px)} $ .look{transform:translate(1px,-1px)}`,
+    };
+  };
+
+  // 5. A wall with a small monitor for each helper, Clawd underneath looking up.
+  const wall = (n, done, finish) => {
+    const few = n < 4, w = few ? 9 : 5, s = few ? 5 : 3, split = few ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
+    let i = 0;
+    const out = split.map((count, row) => {
+      const x0 = Math.round(16 - (count * (w + 1) - 1) / 2);
+      return Array.from({ length: count }, (_, k) => {
+        const x = x0 + k * (w + 1), y = few ? 1 : row * 6, at = i++;
+        return monitor(x, y, w, w) + square(x + (w - s) / 2, y + (w - s) / 2, s, at, n, done.includes(at), finish && at === 1);
+      }).join('');
+    }).join('');
+    return {
+      outside: out,
+      css: id => `${watching(id, finish)} ${finish ? smile(id) : ''}
+        $ .mover{transform:translateY(3px)} $ .look{animation:${id}-lk ${d(LOOP)} ease-in-out infinite}
+        @keyframes ${id}-lk{0%,20%,100%{transform:translate(-1px,-1px)}${finish ? '34%,66%{transform:translate(0,-1px)}' : '45%,75%{transform:translate(1px,-1px)}'}}`,
+    };
+  };
+
+  // 6. Clawd from behind, in front of one big screen: a row of dots, a finished one drops to the line.
+  const control = (n, done, finish) => {
+    const s = n > 5 ? 2 : 4, step = n > 5 ? 3 : 7, x0 = Math.round(16 - (n * step - (step - s)) / 2), top = 3, drop = 10 - s - top;
+    return {
+      sprite: { fx: `<g class="room">${monitor(0, -4, 32, 14)}${r(2, 6, 28, 1, '#3A434B')}${Array.from({ length: n }, (_, i) => {
+        const x = x0 + i * step, isDone = done.includes(i), ends = finish && i === 1;
+        return `<g class="${ends ? 'falls' : ''}">${square(x, isDone ? 6 - s : -2, s, i, n, isDone, ends)}</g>`;
+      }).join('')}</g>` },
+      css: id => `${watching(id, finish)}
+        $ .mover{transform:translateY(4px)} $ .face{opacity:0}
+        $ .tilt{animation:${id}-tl ${d(LOOP)} ease-in-out infinite}
+        ${finish ? `$ .falls{animation:${id}-fl ${d(LOOP)} ease-in infinite}` : ''}
+        @keyframes ${id}-tl{0%,10%,100%{transform:rotate(-2deg)}50%,70%{transform:rotate(2deg)}}
+        @keyframes ${id}-fl{0%,47%{transform:translateY(0)}54%,98%{transform:translateY(${8 - s}px)}98.1%,100%{transform:translateY(0)}}`,
+    };
+  };
+
   let serial = 0;
   const svg = (a, label) => {
     const id = `clawd-sub${serial++}`;
@@ -1376,6 +1444,12 @@ window.CLAWD = (() => {
   const IDEAS = [
     { name: 'Today', text: 'Clawd acts out the newest agent only. Two helpers and nine look the same, and only the counter changes when one finishes.',
       two: today.thinking, many: today.thinking, finish: today.writing, ends: 'One of three finishes: Clawd moves on to the next task' },
+    { name: '4. One screen', text: 'Clawd watches a monitor with a square for each helper. Clay and gently pulsing means working. A finished helper’s square turns green and stays still.',
+      two: oneScreen(2, []), many: oneScreen(9, [0, 2, 4, 7]), finish: oneScreen(3, [], true), manyNote: 'Nine helpers, four done', count: '5/5', ends: 'One of three finishes and turns green' },
+    { name: '5. Wall of screens', text: 'Each helper gets its own small monitor, and Clawd stands under the wall looking from one to the next. Same two colours.',
+      two: wall(2, []), many: wall(9, [0, 2, 4, 7]), finish: wall(3, [], true), manyNote: 'Nine helpers, four done', count: '5/5', ends: 'One of three finishes and turns green' },
+    { name: '6. Control room', text: 'Clawd from behind, in front of one big screen with a row of squares. A finished one turns green and drops onto the line.',
+      two: control(2, []), many: control(9, [0, 2, 4, 7]), finish: control(3, [], true), manyNote: 'Nine helpers, four done', count: '5/5', ends: 'One of three finishes and drops onto the line' },
     { name: '1. Little Clawds', text: 'Every helper is a tiny Clawd, working in front while the big one looks them over. When one finishes it hops, walks off, and the others close the gap while Clawd waves it goodbye.',
       two: crew(2), many: crew(9), finish: crew(3, true), ends: 'One of three finishes and walks off' },
     { name: '2. Balloons', text: 'Clawd holds one balloon per helper, swaying slowly. When a helper finishes, its balloon floats away and Clawd watches it go.',
@@ -1386,7 +1460,7 @@ window.CLAWD = (() => {
   const draw = () => {
     document.getElementById('ideas').innerHTML = IDEAS.map(i => `<section class="idea"><div><h2>${i.name}</h2><p>${i.text}</p></div>
       <div class="stages">${[[i.two, 'Two helpers'], [i.many, i.manyNote ?? 'Nine helpers'], [i.finish, i.ends]].map(([a, cap]) => `<figure><div class="stage">${svg(a, `${i.name}: ${cap}`)}</div><figcaption>${cap}</figcaption></figure>`).join('')}</div>
-      <div class="band">${svg(i.many, `${i.name} at its real size`)}<b>Waiting on agent: Review the auth flow…</b><span>${i.count ?? '9/9'}</span></div></section>`).join('');
+      <div class="bands">${[[i.two, '2/2'], [i.many, i.count ?? '9/9'], [i.finish, '3/3']].map(([a, c]) => `<div class="band">${svg(a, `${i.name} at its real size`)}<b>Waiting on agent: Review the auth flow…</b><span>${c}</span></div>`).join('')}</div></section>`).join('');
   };
   draw();
   document.getElementById('replay').onclick = draw;
